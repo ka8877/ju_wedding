@@ -167,7 +167,9 @@ test('keyboard skip dismisses immediately, restores scrolling, and leaves the in
   await expect(entrance).toHaveCount(0, { timeout: 500 });
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
   await expect(page.locator('#wedding-title')).toBeFocused();
-  await page.locator('.invite-scroll').click();
+  await page.getByRole('link', { name: '오시는 길', exact: true }).click();
+  await expect(page).toHaveURL(/#location$/);
+  await expect(page.locator('#location .invite-venue-name')).toBeInViewport();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   expect(await page.evaluate(key => sessionStorage.getItem(key), openingKey)).toBeNull();
 });

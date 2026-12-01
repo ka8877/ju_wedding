@@ -65,6 +65,7 @@ function isValidGuestFeatures(value: unknown): boolean {
 function isValidDesign(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const d = value as WeddingData['design'];
+  const position = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100;
   const designText = (v: unknown, max = 1000) => text(v, max);
   const sections = (v: unknown, full = false) => Array.isArray(v) && v.every(id => sectionIds.includes(id)) && new Set(v).size === v.length && (!full || v.length === sectionIds.length);
   return templates.some(t => t.id === d.template) && fonts.some(f => f.id === d.font) && backgrounds.some(b => b.id === d.background) && ['small','normal','large'].includes(d.fontSize)
@@ -73,7 +74,7 @@ function isValidDesign(value: unknown): boolean {
     && buttonShapes.some(option => option.id === d.buttonShape) && galleryGaps.some(option => option.id === d.galleryGap)
     && typeof d.accentColor === 'string' && (d.accentColor === '' || /^#[0-9a-fA-F]{6}$/.test(d.accentColor))
     && designText(d.heroTitle, 100) && designText(d.heroSubtitle, 150) && designText(d.closingTitle, 150)
-    && ['arch','rectangle','oval'].includes(d.photoShape) && ['auto','garden'].includes(d.coverStyle) && Number.isFinite(d.photoPosition) && d.photoPosition >= 0 && d.photoPosition <= 100
+    && ['arch','rectangle','oval'].includes(d.photoShape) && ['auto','garden'].includes(d.coverStyle) && position(d.photoPosition) && position(d.photoPositionX)
     && ['mosaic','grid','film'].includes(d.galleryLayout) && typeof d.showDecoration === 'boolean'
     && sections(d.sectionOrder, true) && sections(d.hiddenSections) && !!d.sectionTitles && typeof d.sectionTitles === 'object'
     && ['invitation','gallery','location','accounts'].every(k => designText(d.sectionTitles[k as keyof typeof d.sectionTitles], 100))

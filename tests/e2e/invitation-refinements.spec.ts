@@ -96,3 +96,35 @@ test('the letter invitation presents saved wedding details before its artwork on
   expect(saved.data).toEqual(data);
   expect(saved.updatedAt).toBe('2026-11-17T00:00:00Z');
 });
+
+test('small-phone shortcuts follow the configured sections and support returning to a shared section', async ({ page }) => {
+  const data = structuredClone(defaultWedding);
+  data.design.hiddenSections = ['invitation'];
+  data.guestFeatures.opening.enabled = false;
+  data.guestFeatures.rsvp.enabled = true;
+  await page.setViewportSize({ width: 320, height: 740 });
+  await publishFixture(page, data);
+
+  const nav = page.getByRole('navigation', { name: '청첩장 바로가기' });
+  await expect(nav.getByRole('link')).toHaveText(['오시는 길', '참석 응답']);
+  await nav.getByRole('link', { name: '참석 응답' }).click();
+  await expect(page).toHaveURL(/#rsvp$/);
+  const rsvp = page.locator('#rsvp');
+  await expect(rsvp.locator('h2')).toBeInViewport();
+  await page.reload();
+  await expect(rsvp).toBeFocused();
+  await expect(rsvp.locator('h2')).toBeInViewport();
+});
+
+test('editor preview shortcuts keep the admin route and return to the current edit', async ({ page }) => {
+  await page.goto('/#/admin');
+  await page.getByRole('button', { name: '미리보기', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: '청첩장 실시간 미리보기' });
+  await preview.getByRole('button', { name: '오시는 길', exact: true }).click();
+  await expect(preview.locator('#location')).toBeFocused();
+  await expect(preview.locator('#location h2')).toBeInViewport();
+  await expect(page).toHaveURL(/#\/admin$/);
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '미리보기', exact: true })).toBeFocused();
+});

@@ -56,6 +56,7 @@ export interface WeddingDesign {
   photoShape: 'arch' | 'rectangle' | 'oval';
   coverStyle: 'auto' | 'garden';
   photoPosition: number;
+  photoPositionX: number;
   galleryLayout: 'mosaic' | 'grid' | 'film';
   showDecoration: boolean;
   sectionOrder: SectionId[];

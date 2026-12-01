@@ -1,14 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowUpRight, Flower2, LockKeyhole, LoaderCircle } from 'lucide-react';
-import Invitation from './components/Invitation';
 import InvitationPreparing from './components/InvitationPreparing';
-const Admin = lazy(() => import('./components/Admin'));
-const SetupGuide = lazy(() => import('./components/SetupGuide'));
 import { defaultWedding } from './lib/defaults';
 import type { WeddingData } from './lib/types';
 import { cloudConfigured, loadDraft, loadPublic, pauseGuestAccess, publishWedding, saveDraft, supabase, uploadPhoto } from './lib/storage';
 import './styles/app.css';
+
+const Invitation = lazy(() => import('./components/Invitation'));
+const Admin = lazy(() => import('./components/Admin'));
+const SetupGuide = lazy(() => import('./components/SetupGuide'));
 
 function Login({ onLogin }: { onLogin: () => void }) {
   const [email, setEmail] = useState('');
@@ -139,13 +140,13 @@ export default function App() {
   const logout = async () => {
     if (dirty && !window.confirm('저장하지 않은 수정 내용이 있어요. 로그아웃할까요?')) return;
     const result = await supabase?.auth.signOut();
-    if (result?.error) { setLoadError('로그아웃하지 못했습니다. 다시 시도해 주세요.'); return; }
-    setDirty(false); window.location.hash = '#/';
+    if (result?.error) throw new Error('연결 상태를 확인한 뒤 다시 시도해 주세요.');
+    dirtyRef.current = false; setDirty(false); window.location.hash = '#/';
   };
   if (setupOpen && (!cloudConfigured || (!loading && !loadError && !publicPaused))) return <Suspense fallback={<main className="app-loading">연결 안내를 불러오고 있어요.</main>}><SetupGuide /></Suspense>;
   if (isAdmin && cloudConfigured && authReady && !session) return <Login onLogin={() => { void load(); }} />;
   if (loading || !authReady) return <main className="app-loading"><Flower2 size={38} strokeWidth={1} /><p>소중한 이야기를 불러오고 있어요.</p></main>;
-  if (loadError) return <main className="app-loading"><Flower2 size={38} strokeWidth={1} /><h1>잠시만 기다려 주세요.</h1><p role="alert">{loadError}</p><button className="app-button" onClick={() => { void load(); }}>다시 불러오기</button>{isAdmin && <><button className="app-text-button" onClick={() => { void logout(); }}>청첩장으로 돌아가기 / 로그아웃</button></>}</main>;
+  if (loadError) return <main className="app-loading"><Flower2 size={38} strokeWidth={1} /><h1>잠시만 기다려 주세요.</h1><p role="alert">{loadError}</p><button className="app-button" onClick={() => { void load(); }}>다시 불러오기</button>{isAdmin && <><button className="app-text-button" onClick={() => { void logout().catch(() => setLoadError('로그아웃하지 못했습니다. 다시 시도해 주세요.')); }}>청첩장으로 돌아가기 / 로그아웃</button></>}</main>;
 
   if (isAdmin) return <Suspense fallback={<main className="app-loading">관리 화면을 불러오고 있어요.</main>}><Admin data={data} onChange={next => {
     const previous = dataRef.current; if (next === previous) return;
@@ -166,14 +167,14 @@ export default function App() {
       try { setLastSaved(await publishWedding(snapshot, openGuestAccess)); savedRef.current = snapshot; if (dataRef.current === snapshot) setDirty(false); setGuestAccessOpen(true); }
       finally { setPublishing(false); }
     }}
-    onUpload={uploadPhoto} saving={saving} publishing={publishing} mode={cloudConfigured ? 'cloud' : 'local'} onLogout={() => { void logout(); }} lastSaved={lastSaved}
+    onUpload={uploadPhoto} saving={saving} publishing={publishing} mode={cloudConfigured ? 'cloud' : 'local'} onLogout={logout} lastSaved={lastSaved}
     preview={<Invitation data={data} preview />}
   /></Suspense>;
 
   if (!publicData) return <InvitationPreparing />;
   return <>
     {!cloudConfigured && <div className="app-preview-note">디자인 미리보기 · 사진과 예식 정보를 채워 주세요.</div>}
-    <Invitation data={publicData} />
+    <Suspense fallback={<main className="app-loading" role="status">청첩장을 열고 있어요.</main>}><Invitation data={publicData} /></Suspense>
     <footer className="app-management"><a href="#/admin">우리 청첩장 관리 <ArrowUpRight size={12} /></a></footer>
   </>;
 }
