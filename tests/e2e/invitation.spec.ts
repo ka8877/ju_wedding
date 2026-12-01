@@ -54,7 +54,14 @@ test('drafts, photo upload, place selection, publication and account copy work e
   const png = Buffer.from(encoded, 'base64');
   await page.getByLabel('첫 화면 사진 파일 선택').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
   await expect(page.getByRole('button', { name: '첫 화면 사진 삭제', exact: true })).toBeVisible();
-  await page.getByLabel('갤러리 사진 파일 선택').setInputFiles([{ name: 'moment.png', mimeType: 'image/png', buffer: png }]);
+  await page.getByLabel('갤러리 사진 파일 선택').setInputFiles([
+    { name: 'moment.png', mimeType: 'image/png', buffer: png },
+    { name: '손상된사진.png', mimeType: 'image/png', buffer: Buffer.from('not-an-image') },
+    { name: 'last-moment.png', mimeType: 'image/png', buffer: png },
+  ]);
+  await expect(page.getByRole('alert')).toContainText('사진 2장을 추가했어요');
+  await expect(page.getByRole('alert')).toContainText('손상된사진.png');
+  await expect(page.getByLabel('2번 사진 설명')).toBeVisible();
   await expect(page.getByLabel('1번 사진 설명')).toBeVisible();
   await page.getByRole('button', { name: '예식 장소', exact: true }).click();
   await page.getByLabel('예식장 이름', { exact: true }).fill('테스트 예식장');

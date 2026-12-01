@@ -75,7 +75,12 @@ test('collage starts with three mixed two/three-photo rows and expands without l
   const data = structuredClone(defaultWedding);
   data.design.galleryLayout = 'mosaic';
   data.guestFeatures.gallery.collapsedRows = 3;
-  data.photos = Array.from({ length: 12 }, (_, i) => ({ id: `photo-${i}`, alt: `테스트 사진 ${i + 1}`, url: image }));
+  const portrait = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 500; canvas.height = 1500;
+    return canvas.toDataURL('image/png');
+  });
+  data.photos = Array.from({ length: 12 }, (_, i) => ({ id: `photo-${i}`, alt: `테스트 사진 ${i + 1}`, url: i % 2 ? image : portrait }));
   await publishFixture(page, data);
   const photos = page.locator('.invite-gallery-item');
   await expect(photos).toHaveCount(7);
@@ -94,7 +99,24 @@ test('collage starts with three mixed two/three-photo rows and expands without l
   await expect(lightbox).toContainText('10 / 12');
   await page.keyboard.press('ArrowRight');
   await expect(lightbox).toContainText('11 / 12');
+  await expect(lightbox.locator('.invite-lightbox-caption')).toHaveText('테스트 사진 11');
+  const nextPhoto = lightbox.getByRole('button', { name: '다음 사진' });
+  await expect(nextPhoto).toBeInViewport({ ratio: 1 });
+  const navY = (await nextPhoto.boundingBox())!.y;
+  await expect(lightbox.getByRole('img', { name: '테스트 사진 11' })).toBeInViewport({ ratio: 1 });
+  const touch = await page.context().newCDPSession(page);
+  const stage = (await lightbox.locator('.invite-lightbox-stage').boundingBox())!;
+  const x = Math.round(stage.x + stage.width * .5), y = Math.round(stage.y + stage.height * .5);
+  for (const [dx, dy, expected] of [[0, 75, 11], [-90, 3, 12], [95, 0, 11]]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(lightbox.getByRole('status')).toHaveText(`${expected} / 12`);
+    expect((await nextPhoto.boundingBox())!.y).toBe(navY);
+  }
+  await touch.detach();
   await page.keyboard.press('Escape');
+  await expect(photos.nth(9)).toBeFocused();
   await page.getByRole('button', { name: '갤러리 접기', exact: true }).click();
   await expect(photos).toHaveCount(7);
   await photos.nth(6).click();

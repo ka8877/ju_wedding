@@ -245,6 +245,25 @@ async function mockAdminSession(page: Page) {
   return accessToken;
 }
 
+test('a failed admin logout keeps the draft editable for saving', async ({ page }) => {
+  const requests = await mockServer(page);
+  await mockAdminSession(page);
+  await page.route(`${project}/auth/v1/logout**`, route => route.fulfill({
+    status: 422, json: { message: 'Simulated logout failure' },
+  }));
+  await page.goto('/#/admin');
+  const name = page.getByRole('textbox', { name: '신랑 이름', exact: true });
+  await name.fill('편집 중인 이름');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: '로그아웃', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('로그아웃하지 못했어요');
+  await expect(name).toHaveValue('편집 중인 이름');
+  await page.getByRole('button', { name: '초안 저장', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('초안을 저장했어요');
+  expect(requests.find(request => request.path.endsWith('/wedding_content') && request.method === 'POST')?.payload?.draft)
+    .toMatchObject({ groom: { name: '편집 중인 이름' } });
+});
+
 test('an admin can pause guest access, edit privately, and reopen the same link with the edited invitation', async ({ page: admin, browser }) => {
   const guestContext = await browser.newContext({ viewport: { width: 320, height: 740 } });
   try {

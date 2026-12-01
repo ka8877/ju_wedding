@@ -7,11 +7,15 @@ describe('invitation arrival and cover preferences', () => {
     const legacy = JSON.parse(JSON.stringify(defaultWedding));
     legacy.coverPhoto = 'https://example.test/our-wedding.webp';
     delete legacy.design.coverStyle;
+    delete legacy.design.photoPositionX;
+    legacy.design.photoPosition = 33;
     delete legacy.guestFeatures.opening;
     delete legacy.guestFeatures.music.trackId;
     const data = normalizeWedding(legacy);
     expect(data.coverPhoto).toBe(legacy.coverPhoto);
     expect(data.design.coverStyle).toBe('auto');
+    expect(data.design.photoPositionX).toBe(50);
+    expect(data.design.photoPosition).toBe(33);
     expect(data.guestFeatures.music.trackId).toBe('little-waltz');
     expect(data.guestFeatures.opening.enabled).toBe(true);
   });
@@ -30,6 +34,8 @@ describe('invitation arrival and cover preferences', () => {
 
   it.each([
     { design: { coverStyle: 'unknown' } },
+    { design: { photoPositionX: -1 } },
+    { design: { photoPositionX: '50' } },
     { guestFeatures: { music: { trackId: 'unknown' } } },
     { guestFeatures: { opening: { enabled: 'yes' } } },
   ])('rejects invalid arrival preferences instead of silently changing them', patch => {

@@ -15,3 +15,19 @@
 .invite-illustration-names > em { font-size: clamp(11px, 3.4cqw, 15px); font-style: normal; letter-spacing: .14em; opacity: .8; }
 .invite-template--photo .invite-illustration-names { display: none; }
 @media(max-width: 380px) { .cover-style-options strong { font-size: 10px; }.cover-style-options button > span { gap: 4px; }.cover-style-options small { font-size: 8px; } }
+
+.cover-photo-editor > p { margin: 0 0 10px; font-size: 12px; line-height: 1.7; color: #68745e; }
+.cover-photo-stage { display: grid; place-items: center; min-height: 120px; padding: 12px; background: #f3f2e9; border-radius: 5px; }
+.cover-photo-source { position: relative; width: fit-content; max-width: 100%; overflow: hidden; cursor: crosshair; }
+.editor-content-fieldset:disabled .cover-photo-source { pointer-events: none; }
+.cover-photo-source img, .cover-photo-original { display: block; max-width: 100%; max-height: 280px; width: auto; height: auto; }
+.cover-photo-point { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #374331, 0 1px 5px #28352188; pointer-events: none; }
+.cover-photo-point::after { content: ''; position: absolute; inset: 6px; background: white; border-radius: 50%; box-shadow: 0 0 1px #283521; }
+.cover-photo-position { margin: 13px 0 0; padding: 0; border: 0; }
+.cover-photo-position legend { padding: 0; font-size: 12px; font-weight: 600; }
+.cover-photo-position label { display: grid; grid-template-columns: auto minmax(0, 1fr) 4ch; align-items: center; gap: 10px; min-height: 40px; font-size: 12px; }
+.cover-photo-position label > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.cover-photo-position input { width: 100%; min-width: 0; height: 40px; margin: 0; accent-color: #617352; }
+.cover-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 7px; }
+.cover-photo-actions button { min-height: 44px; }
+.cover-photo-actions button:last-child { min-width: 44px; margin-left: auto; justify-content: center; }

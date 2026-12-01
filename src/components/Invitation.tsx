@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowDown, ArrowUpRight, Bus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Heart, MapPin, MessageCircle, Phone, X } from 'lucide-react';
+import { ArrowUpRight, Bus, Check, ChevronDown, ChevronUp, Copy, Heart, Mail, MapPin, MessageCircle, Phone, X } from 'lucide-react';
 import type { SectionId, WeddingData } from '../lib/types';
 import { getDesign, sectionIds } from '../lib/design';
 import { copyText } from '../lib/utils';
 import InvitationCalendarSave from './InvitationCalendarSave';
+import GalleryLightbox from './GalleryLightbox';
 import InvitationSharing from './InvitationSharing';
 import MusicPlayer from './MusicPlayer';
 import GuestRsvp from './GuestRsvp';
@@ -21,6 +22,19 @@ import '../styles/invitation-customization.css';
 
 interface InvitationProps { data: WeddingData; preview?: boolean }
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+
+const sectionLinks = [
+  { section: 'invitation', anchor: 'our-invitation', label: '초대글', Icon: Mail },
+  { section: 'location', anchor: 'location', label: '오시는 길', Icon: MapPin },
+  { section: 'rsvp', anchor: 'rsvp', label: '참석 응답', Icon: Check },
+] as const;
+
+function jumpToSection(invitation: HTMLElement | null, anchor: string) {
+  const section = invitation?.querySelector<HTMLElement>(`#${anchor}`);
+  if (!section) return;
+  section.focus({ preventScroll: true });
+  section.scrollIntoView({ block: 'start' });
+}
 
 function weddingDate(data: WeddingData) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return null;
@@ -41,7 +55,6 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
   const [contactOpen, setContactOpen] = useState(false);
   const [galleryExpanded, setGalleryExpanded] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const galleryDialog = useRef<HTMLDialogElement>(null);
   const contactDialog = useRef<HTMLDialogElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const root = useRef<HTMLElement>(null);
@@ -77,11 +90,6 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
     return () => observer.disconnect();
   }, [data]);
 
-  useEffect(() => {
-    if (lightbox !== null) galleryDialog.current?.showModal();
-    else galleryDialog.current?.close();
-  }, [lightbox]);
-
   useEffect(() => { setGalleryExpanded(false); }, [collapsedRows, design.galleryLayout]);
   useEffect(() => { if (lightbox !== null && lightbox >= data.photos.length) setLightbox(null); }, [data.photos.length, lightbox]);
 
@@ -90,12 +98,13 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
     else contactDialog.current?.close();
   }, [contactOpen]);
 
+  const dialogOpen = lightbox !== null || contactOpen;
   useEffect(() => {
-    if (lightbox === null && !contactOpen) return;
+    if (!dialogOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previous; };
-  }, [lightbox, contactOpen]);
+  }, [dialogOpen]);
 
   async function copy(text: string, label: string) {
     try {
@@ -127,6 +136,13 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
   const shuttleCities = (['daejeon', 'gyeongju'] as const).filter(city => preview || features.shuttle[city].trim());
   const available: Record<SectionId, boolean> = { invitation: true, verse: Boolean(data.showVerse && data.verse), calendar: Boolean(date), gallery: preview || data.photos.length > 0, rsvp: features.rsvp.enabled, snap: features.snap.enabled, location: true, shuttle: features.shuttle.enabled && shuttleCities.length > 0, accounts: data.accounts.length > 0, blessing: Boolean(design.showBlessing && design.blessing) };
   const visibleSections = [...new Set([...design.sectionOrder, ...sectionIds])].filter(id => !design.hiddenSections.includes(id) && available[id]);
+  const shortcuts = sectionLinks.filter(link => visibleSections.includes(link.section) && (link.section !== 'location' || hasVenue));
+  useEffect(() => {
+    // The invitation mounts after the public read; the browser may already have tried its fragment scroll.
+    if (preview) return;
+    const target = sectionLinks.find(link => `#${link.anchor}` === window.location.hash);
+    if (target) jumpToSection(root.current, target.anchor);
+  }, [preview]);
   const sectionNumber = (id: SectionId) => String(visibleSections.indexOf(id) + 1).padStart(2, '0');
   const decoration = design.showDecoration ? <img src={`${import.meta.env.BASE_URL}olive-sprig.svg`} className="invite-sprig" alt="" /> : null;
   const initials = `${(data.groom.englishName || data.groom.name).slice(0, 1)} & ${(data.bride.englishName || data.bride.name).slice(0, 1)}`;
@@ -137,21 +153,28 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
   const art = { garden: 'garden-wedding.webp', editorial: 'editorial-flower.svg', photo: 'cinematic-garden.svg', classic: 'editorial-flower.svg', chapel: 'chapel-window.svg', letter: 'love-letter.svg' }[design.template];
   const gardenCover = design.coverStyle === 'garden' || (!data.coverPhoto && design.template === 'garden');
   const coverPhoto = design.coverStyle === 'garden' ? '' : data.coverPhoto;
-  const cover = <div className={`invite-cover${coverPhoto ? ' invite-cover--photo' : ' invite-cover--illustration'}${gardenCover ? ' invite-cover--garden' : ''}`}><img src={coverPhoto || `${import.meta.env.BASE_URL}${gardenCover ? 'garden-wedding.webp' : art}`} alt={coverPhoto ? `${data.groom.name}와 ${data.bride.name}의 웨딩 사진` : gardenCover ? '초록빛 정원에서 손을 잡은 신랑과 신부의 웨딩 일러스트' : '테마에 어울리는 웨딩 일러스트'} className="invite-cover-image" fetchPriority="high" style={{ objectPosition: gardenCover ? 'center' : `center ${design.photoPosition}%` }} />{gardenCover && <div className="invite-illustration-names"><span>{data.groom.name}</span><em>그리고</em><span>{data.bride.name}</span></div>}{!gardenCover && !coverPhoto && design.showDecoration && design.template === 'garden' && <span className="invite-cover-note">a little love, a lifetime together</span>}{!gardenCover && design.showDecoration && design.template === 'garden' && <div className="invite-cover-stamp" aria-hidden="true"><span>TOGETHER</span><Heart size={19} strokeWidth={1} /><span>IS A BEAUTIFUL PLACE</span></div>}</div>;
+  const cover = <div className={`invite-cover${coverPhoto ? ' invite-cover--photo' : ' invite-cover--illustration'}${gardenCover ? ' invite-cover--garden' : ''}`}><img src={coverPhoto || `${import.meta.env.BASE_URL}${gardenCover ? 'garden-wedding.webp' : art}`} alt={coverPhoto ? `${data.groom.name}와 ${data.bride.name}의 웨딩 사진` : gardenCover ? '초록빛 정원에서 손을 잡은 신랑과 신부의 웨딩 일러스트' : '테마에 어울리는 웨딩 일러스트'} className="invite-cover-image" fetchPriority="high" style={{ objectPosition: gardenCover ? 'center' : `${coverPhoto ? design.photoPositionX : 50}% ${design.photoPosition}%` }} />{gardenCover && <div className="invite-illustration-names"><span>{data.groom.name}</span><em>그리고</em><span>{data.bride.name}</span></div>}{!gardenCover && !coverPhoto && design.showDecoration && design.template === 'garden' && <span className="invite-cover-note">a little love, a lifetime together</span>}{!gardenCover && design.showDecoration && design.template === 'garden' && <div className="invite-cover-stamp" aria-hidden="true"><span>TOGETHER</span><Heart size={19} strokeWidth={1} /><span>IS A BEAUTIFUL PLACE</span></div>}</div>;
   const masthead = <div className="invite-masthead"><span>THE WEDDING OF</span><span className="invite-small-heart">{design.showDecoration && <Heart size={12} strokeWidth={1.3} />} TWO HEARTS, ONE STORY</span></div>;
-  const scroll = visibleSections.length > 0 ? <a href="#our-invitation" className="invite-scroll" onClick={event => { event.preventDefault(); root.current?.querySelector('.invite-content-section')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }}><span>OUR STORY BEGINS</span><ArrowDown size={14} strokeWidth={1.2} /></a> : null;
+  const quickLinks = shortcuts.length > 0 && <nav className="invite-quick-links" aria-label="청첩장 바로가기">
+    {shortcuts.map(({ anchor, label, Icon }) => {
+      const linkContent = <><Icon size={16} strokeWidth={1.5} aria-hidden="true" />{label}</>;
+      return preview
+        ? <button key={anchor} type="button" onClick={() => jumpToSection(root.current, anchor)}>{linkContent}</button>
+        : <a key={anchor} href={`#${anchor}`}>{linkContent}</a>;
+    })}
+  </nav>;
   const cross = <svg className="invite-chapel-cross" width="25" height="34" viewBox="0 0 25 34" fill="none" aria-hidden="true"><path d="M12.5 1V33M1 11H24" stroke="currentColor" strokeWidth="1.3" /></svg>;
   const heroLayouts = {
-    garden: <>{masthead}{heading}{cover}{details}{scroll}</>,
-    editorial: <>{masthead}<div className="invite-editorial-meta"><span>A CELEBRATION OF LOVE</span><span>{date ? `${year} / ${String(month).padStart(2, '0')}` : 'OUR FIRST ISSUE'}</span></div>{heading}<div className="invite-editorial-photo">{cover}<span className="invite-editorial-caption">FIG. 01 — THE BEGINNING OF FOREVER</span></div>{details}{scroll}</>,
-    photo: <><div className="invite-cinematic-frame">{cover}<div className="invite-cinematic-shade" /><div className="invite-cinematic-content">{masthead}{heading}{details}<span className="invite-cinematic-caption">A LOVE STORY, OURS TO TELL</span></div></div>{scroll}</>,
-    classic: <>{masthead}<div className="invite-classic-border">{design.showDecoration && <div className="invite-monogram" aria-hidden="true">{initials}</div>}{heading}{cover}{details}<span className="invite-classic-caption">REQUEST THE HONOUR OF YOUR PRESENCE</span></div>{scroll}</>,
-    chapel: <>{masthead}<div className="invite-chapel-heading">{cross}<span>BY GRACE, THROUGH LOVE</span></div>{heading}<div className="invite-chapel-window">{cover}</div>{details}{scroll}</>,
-    letter: <>{masthead}<div className="invite-letter-heading"><span className="invite-letter-to">To. 소중한 당신에게</span>{heading}</div>{details}<div className="invite-envelope">{cover}{design.showDecoration && <span className="invite-wax-seal" aria-hidden="true"><Heart size={19} strokeWidth={1} /></span>}</div><div className="invite-letter-signoff"><span>with all our love,</span>{englishNames}</div>{scroll}</>,
+    garden: <>{masthead}{heading}{cover}{details}{quickLinks}</>,
+    editorial: <>{masthead}<div className="invite-editorial-meta"><span>A CELEBRATION OF LOVE</span><span>{date ? `${year} / ${String(month).padStart(2, '0')}` : 'OUR FIRST ISSUE'}</span></div>{heading}<div className="invite-editorial-photo">{cover}<span className="invite-editorial-caption">FIG. 01 — THE BEGINNING OF FOREVER</span></div>{details}{quickLinks}</>,
+    photo: <><div className="invite-cinematic-frame">{cover}<div className="invite-cinematic-shade" /><div className="invite-cinematic-content">{masthead}{heading}{details}<span className="invite-cinematic-caption">A LOVE STORY, OURS TO TELL</span></div></div>{quickLinks}</>,
+    classic: <>{masthead}<div className="invite-classic-border">{design.showDecoration && <div className="invite-monogram" aria-hidden="true">{initials}</div>}{heading}{cover}{details}<span className="invite-classic-caption">REQUEST THE HONOUR OF YOUR PRESENCE</span></div>{quickLinks}</>,
+    chapel: <>{masthead}<div className="invite-chapel-heading">{cross}<span>BY GRACE, THROUGH LOVE</span></div>{heading}<div className="invite-chapel-window">{cover}</div>{details}{quickLinks}</>,
+    letter: <>{masthead}<div className="invite-letter-heading"><span className="invite-letter-to">To. 소중한 당신에게</span>{heading}</div>{details}<div className="invite-envelope">{cover}{design.showDecoration && <span className="invite-wax-seal" aria-hidden="true"><Heart size={19} strokeWidth={1} /></span>}</div><div className="invite-letter-signoff"><span>with all our love,</span>{englishNames}</div>{quickLinks}</>,
   };
   const style = { ...(design.accentColor && /^#[0-9a-f]{6}$/i.test(design.accentColor) ? { '--invite-accent': design.accentColor } : {}) } as CSSProperties;
   const sections: Record<SectionId, ReactNode> = {
-    invitation: (<section data-section="invitation" id="our-invitation" className="invite-section invite-letter invite-reveal invite-content-section">
+    invitation: (<section data-section="invitation" id="our-invitation" tabIndex={-1} className="invite-section invite-letter invite-reveal invite-content-section">
         <div className="invite-section-index"><span>{sectionNumber('invitation')}</span><i /><span>INVITATION</span></div>
         {decoration}
         <h2>{design.sectionTitles.invitation}</h2>
@@ -182,11 +205,11 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
         <div className="invite-section-index"><span>{sectionNumber('gallery')}</span><i /><span>OUR MOMENTS</span></div>
         <h2>{design.sectionTitles.gallery}</h2>
         <p className="invite-subtitle">평범한 날들이, 당신과 함께 특별해졌습니다.</p>
-        {data.photos.length > 0 ? <><div id={galleryId} className={`invite-gallery invite-gallery--${design.galleryLayout}`}>{galleryPhotos.map((photo, index) => <button className={`invite-gallery-item${design.galleryLayout === 'mosaic' ? index % 5 < 2 ? ' invite-gallery-item--half' : ' invite-gallery-item--third' : ''}`} key={photo.id} onClick={() => setLightbox(index)} aria-label={`${photo.alt || '웨딩 사진'} ${index + 1} 크게 보기`}><img src={photo.url} alt={photo.alt || `함께한 순간 ${index + 1}`} loading="lazy" /><span><ArrowUpRight size={20} /></span></button>)}</div>{data.photos.length > galleryLimit && <button className="invite-outline-button invite-gallery-toggle" type="button" aria-expanded={galleryExpanded} aria-controls={galleryId} onClick={() => setGalleryExpanded(value => !value)}>{galleryExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}{galleryExpanded ? '갤러리 접기' : `갤러리 펼쳐보기 (${data.photos.length}장)`}</button>}</> : <div className="invite-gallery-empty"><div className="invite-empty-frame"><Heart size={21} strokeWidth={1} /><span>our moments</span></div><p>소중한 순간들을<br />곧 이곳에 담아둘게요.</p></div>}
+        {data.photos.length > 0 ? <><div id={galleryId} className={`invite-gallery invite-gallery--${design.galleryLayout}`}>{galleryPhotos.map((photo, index) => <button className={`invite-gallery-item${design.galleryLayout === 'mosaic' ? index % 5 < 2 ? ' invite-gallery-item--half' : ' invite-gallery-item--third' : ''}`} key={photo.id} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setLightbox(index); }} aria-label={`${photo.alt || '웨딩 사진'} ${index + 1} 크게 보기`}><img src={photo.url} alt={photo.alt || `함께한 순간 ${index + 1}`} loading="lazy" /><span><ArrowUpRight size={20} /></span></button>)}</div>{data.photos.length > galleryLimit && <button className="invite-outline-button invite-gallery-toggle" type="button" aria-expanded={galleryExpanded} aria-controls={galleryId} onClick={() => setGalleryExpanded(value => !value)}>{galleryExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}{galleryExpanded ? '갤러리 접기' : `갤러리 펼쳐보기 (${data.photos.length}장)`}</button>}</> : <div className="invite-gallery-empty"><div className="invite-empty-frame"><Heart size={21} strokeWidth={1} /><span>our moments</span></div><p>소중한 순간들을<br />곧 이곳에 담아둘게요.</p></div>}
       </section>),
-    rsvp: (<section data-section="rsvp" className="invite-section invite-rsvp-section invite-reveal invite-content-section"><div className="invite-section-index"><span>{sectionNumber('rsvp')}</span><i /><span>BE OUR GUEST</span></div><h2>{features.rsvp.title}</h2><GuestRsvp data={data} preview={preview} /></section>),
+    rsvp: (<section data-section="rsvp" id="rsvp" tabIndex={-1} className="invite-section invite-rsvp-section invite-reveal invite-content-section"><div className="invite-section-index"><span>{sectionNumber('rsvp')}</span><i /><span>BE OUR GUEST</span></div><h2>{features.rsvp.title}</h2><GuestRsvp data={data} preview={preview} /></section>),
     snap: (<section data-section="snap" className="invite-section invite-snap-section invite-reveal invite-content-section"><div className="invite-section-index"><span>{sectionNumber('snap')}</span><i /><span>OUR WEDDING, YOUR MOMENTS</span></div><h2>{features.snap.title}</h2><GuestSnap data={data} preview={preview} /></section>),
-    location: (<section data-section="location" id="location" className="invite-section invite-location-section invite-reveal invite-content-section">
+    location: (<section data-section="location" id="location" tabIndex={-1} className="invite-section invite-location-section invite-reveal invite-content-section">
         <div className="invite-section-index"><span>{sectionNumber('location')}</span><i /><span>LOCATION</span></div>
         <h2>{design.sectionTitles.location}</h2>
         {hasVenue ? <>
@@ -223,7 +246,7 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
       <footer className="invite-closing invite-reveal">{decoration}<p className="invite-preserve">{data.closing}</p><span className="invite-closing-script invite-preserve">{design.closingTitle}</span><div className="invite-closing-names">{data.groom.name}<Heart size={10} strokeWidth={1.2} />{data.bride.name}</div>{!preview && <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} />}<div className="invite-footer-mark"><span>WITH LOVE,</span><strong>{data.groom.englishName || data.groom.name} & {data.bride.englishName || data.bride.name}</strong></div></footer>
 
       {copied && <div className="invite-toast" role="status"><Check size={15} />{copied}</div>}
-      <dialog className="invite-lightbox" ref={galleryDialog} onCancel={() => setLightbox(null)} onClick={event => { if (event.target === event.currentTarget) setLightbox(null); }} onKeyDown={event => { if (lightbox === null) return; if (event.key === 'ArrowRight') setLightbox((lightbox + 1) % data.photos.length); if (event.key === 'ArrowLeft') setLightbox((lightbox - 1 + data.photos.length) % data.photos.length); }} aria-label="웨딩 사진 크게 보기"><button className="invite-dialog-close" aria-label="사진 닫기" onClick={() => setLightbox(null)}><X size={24} /></button>{lightbox !== null && data.photos[lightbox] && <><img src={data.photos[lightbox].url} alt={data.photos[lightbox].alt || '웨딩 사진'} /><div className="invite-lightbox-controls"><button aria-label="이전 사진" onClick={() => setLightbox((lightbox - 1 + data.photos.length) % data.photos.length)}><ChevronLeft size={23} /></button><span>{lightbox + 1} / {data.photos.length}</span><button aria-label="다음 사진" onClick={() => setLightbox((lightbox + 1) % data.photos.length)}><ChevronRight size={23} /></button></div></>}</dialog>
+      {lightbox !== null && data.photos[lightbox] && <GalleryLightbox photos={data.photos} index={lightbox} onChange={setLightbox} onClose={() => setLightbox(null)} />}
       <dialog className="invite-contact-dialog" ref={contactDialog} onCancel={() => setContactOpen(false)} onClick={event => { if (event.target === event.currentTarget) setContactOpen(false); }} aria-labelledby="contact-title"><button className="invite-contact-close" aria-label="연락처 닫기" onClick={() => setContactOpen(false)}><X size={20} /></button><p className="invite-kicker">WITH YOUR BLESSING</p><h2 id="contact-title">축하의 마음 전하기</h2>{personRows.map((person, i) => person.phone && <div className="invite-contact-row" key={i}><span>{i === 0 ? '신랑' : '신부'}<strong>{person.name}</strong></span><div><a href={`tel:${person.phone.replace(/[^\d+]/g, '')}`} aria-label={`${person.name}에게 전화하기`}><Phone size={18} /></a><a href={`sms:${person.phone.replace(/[^\d+]/g, '')}`} aria-label={`${person.name}에게 문자 보내기`}><MessageCircle size={18} /></a></div></div>)}</dialog>
     </main>
     </InvitationFontProvider>

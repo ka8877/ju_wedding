@@ -7,6 +7,7 @@ import BackupTools from './BackupTools';
 import InvitationSharing from './InvitationSharing';
 import EventOptionsEditor from './EventOptionsEditor';
 import CoverStylePicker from './CoverStylePicker';
+import CoverPhotoEditor from './CoverPhotoEditor';
 import GuestManagement from './GuestManagement';
 import VenueMap from './VenueMap';
 import VenueSearch from './VenueSearch';
@@ -25,7 +26,7 @@ interface AdminProps {
   saving: boolean;
   publishing: boolean;
   mode: 'cloud' | 'local';
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
   lastSaved: string | null;
   preview: ReactNode;
   onUndo?: () => void;
@@ -46,8 +47,6 @@ const tabs = [
   { id: 'options' as const, name: '추가 기능', subtitle: '음악부터 버스 안내까지', icon: Settings2 },
   { id: 'guests' as const, name: '하객 응답', subtitle: '참석 확인 · 현장 사진', icon: ClipboardList },
 ];
-
-const imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
 function Field({ label, hint, children, wide = false }: { label: string; hint?: string; children: ReactNode; wide?: boolean }) {
   const id = useId();
@@ -113,11 +112,15 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
     else previewRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   }
 
-  async function performAction(action: 'save' | 'publish' | 'pause' | 'open') {
+  async function performAction(action: 'save' | 'publish' | 'pause' | 'open' | 'logout') {
     if (busy) return;
     if (action === 'open' && !window.confirm('지금 편집한 청첩장을 하객에게 공개할까요? 이미 공유한 QR과 링크로 바로 볼 수 있어요.')) return;
     setActionPending(true); setMessage(null);
     try {
+      if (action === 'logout') {
+        await onLogout();
+        return;
+      }
       if (action === 'pause') {
         await onPause();
         setMessage({ kind: 'success', text: '공유한 QR과 링크에 서비스 준비 중 안내를 표시했어요.' });
@@ -130,7 +133,15 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
         ? (action === 'save' ? '이 기기에 초안을 저장했어요. 공개 URL에는 반영되지 않습니다.' : `이 기기의 미리보기에 반영했어요. 공개 URL에는 반영되지 않습니다.${pendingNote}`)
         : (action === 'save' ? '초안을 안전하게 저장했어요. 준비되면 공개 청첩장에 반영해 주세요.' : `공개 청첩장에 반영했어요. 공개 화면에서 새 내용까지 확인했어요.${pendingNote}`) });
     } catch (error) {
-      setMessage({ kind: 'error', title: action === 'save' ? '초안을 저장하지 못했어요' : action === 'pause' ? '공개 상태를 변경하지 못했어요' : mode === 'local' ? '미리보기에 적용하지 못했어요' : '공개 반영하지 못했어요', text: error instanceof Error ? error.message : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
+      const publishError = mode === 'local' ? '미리보기에 적용하지 못했어요' : '공개 반영하지 못했어요';
+      const titles = {
+        logout: '로그아웃하지 못했어요',
+        save: '초안을 저장하지 못했어요',
+        pause: '공개 상태를 변경하지 못했어요',
+        publish: publishError,
+        open: publishError,
+      };
+      setMessage({ kind: 'error', title: titles[action], text: error instanceof Error ? error.message : '잠시 후 다시 시도해 주세요.' });
     } finally { setActionPending(false); }
   }
 
@@ -139,24 +150,29 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
     event.target.value = '';
     if (!files.length || busy) return;
     setMessage(null);
-    if (files.some(file => !imageTypes.includes(file.type))) {
-      setMessage({ kind: 'error', text: 'JPG, PNG, WEBP, AVIF 사진을 선택해 주세요. 아이폰 HEIC 사진은 JPG로 변환해 주세요.' }); return;
-    }
-    if (files.some(file => file.size > 8 * 1024 * 1024)) {
-      setMessage({ kind: 'error', text: '사진 한 장은 8MB까지 올릴 수 있어요. 크기를 줄인 뒤 다시 선택해 주세요.' }); return;
-    }
     if (!cover && data.photos.length + files.length > 24) {
       setMessage({ kind: 'error', text: '함께한 순간은 최대 24장까지 담을 수 있어요.' }); return;
     }
     setUploading(true);
     try {
       const urls: string[] = [];
-      for (const file of files) urls.push(await onUpload(file));
+      const failedFiles: string[] = [];
+      for (const file of files) {
+        try { urls.push(await onUpload(file)); }
+        catch (error) {
+          const reason = error instanceof Error ? error.message : '다시 시도해 주세요.';
+          failedFiles.push(`${file.name} — ${reason}`);
+        }
+      }
+      if (failedFiles.length) {
+        const title = urls.length ? `사진 ${urls.length}장을 추가했어요. 아래 파일을 확인해 주세요.` : '사진을 추가하지 못했어요';
+        setMessage({ kind: 'error', title, text: failedFiles.join('\n') });
+      } else {
+        setMessage({ kind: 'success', text: '사진을 추가했어요. 초안을 저장하고 공개 반영하면 청첩장에도 보여요.' });
+      }
+      if (!urls.length) return;
       if (cover) update('coverPhoto', urls[0]);
       else update('photos', [...data.photos, ...urls.map((url, i) => ({ id: crypto.randomUUID(), url, alt: `함께한 순간 ${data.photos.length + i + 1}` }))]);
-      setMessage({ kind: 'success', text: '사진을 추가했어요. 초안을 저장하고 공개 반영하면 청첩장에도 보여요.' });
-    } catch (error) {
-      setMessage({ kind: 'error', text: error instanceof Error ? error.message : '사진을 올리지 못했어요. 다시 시도해 주세요.' });
     } finally { setUploading(false); }
   }
 
@@ -175,7 +191,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
 
 
   return <div className="admin-app">
-    <header className="editor-topbar"><a className="editor-brand" href="#/" aria-label="공개 청첩장 보기"><Flower2 size={25} strokeWidth={1.3} /><span>our beginning<span>WEDDING STUDIO</span></span></a><div className="editor-topbar-actions"><div className="editor-history-actions"><button className="editor-text-button" aria-label="실행 취소" title="실행 취소" disabled={!canUndo || busy} onClick={onUndo}><Undo2 size={16} /><span>실행 취소</span></button><button className="editor-text-button" aria-label="다시 실행" title="다시 실행" disabled={!canRedo || busy} onClick={onRedo}><Redo2 size={16} /><span>다시 실행</span></button></div><a className="editor-text-button" aria-label="청첩장 보기" href="#/" target="_blank" rel="noreferrer"><ExternalLink size={15} /><span>청첩장 보기</span></a><button className="editor-text-button" onClick={onLogout} aria-label={mode === 'cloud' ? '로그아웃' : '나가기'}><LogOut size={15} /><span>{mode === 'cloud' ? '로그아웃' : '나가기'}</span></button></div></header>
+    <header className="editor-topbar"><a className="editor-brand" href="#/" aria-label="공개 청첩장 보기"><Flower2 size={25} strokeWidth={1.3} /><span>our beginning<span>WEDDING STUDIO</span></span></a><div className="editor-topbar-actions"><div className="editor-history-actions"><button className="editor-text-button" aria-label="실행 취소" title="실행 취소" disabled={!canUndo || busy} onClick={onUndo}><Undo2 size={16} /><span>실행 취소</span></button><button className="editor-text-button" aria-label="다시 실행" title="다시 실행" disabled={!canRedo || busy} onClick={onRedo}><Redo2 size={16} /><span>다시 실행</span></button></div><a className="editor-text-button" aria-label="청첩장 보기" href="#/" target="_blank" rel="noreferrer"><ExternalLink size={15} /><span>청첩장 보기</span></a><button className="editor-text-button" disabled={busy} onClick={() => void performAction('logout')} aria-label={mode === 'cloud' ? '로그아웃' : '나가기'}><LogOut size={15} /><span>{mode === 'cloud' ? '로그아웃' : '나가기'}</span></button></div></header>
     <div className="editor-shell">
       {mode === 'cloud' && <section className="editor-guest-access" aria-label="하객 공개 설정">
         <div><h2>하객 공개 설정 <strong>{guestAccessOpen ? '공개 중' : '서비스 준비 중'}</strong></h2>
@@ -190,7 +206,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
         <main className="editor-main" id="editor-main">
           <fieldset className="editor-content-fieldset" disabled={busy}>
           {tab === 'basic' && <div className="editor-panel"><SectionHeading eyebrow="01 / OUR STORY" title="우리의 이야기가 시작되는 곳" description="아직 정해지지 않은 내용은 비워 두어도 괜찮아요." /><PersonFields label="신랑" person={data.groom} onChange={person => update('groom', person)} /><PersonFields label="신부" person={data.bride} onChange={person => update('bride', person)} /><div className="editor-section"><h3>소중한 날</h3><div className="editor-field-grid"><Field label="예식 날짜"><input type="date" value={data.date} onChange={e => update('date', e.target.value)} /></Field><Field label="예식 시간" hint="한국 시간 기준으로 표시해요."><input type="time" value={data.time} onChange={e => update('time', e.target.value)} /></Field></div></div><div className="editor-section"><h3>초대의 말</h3><Field label="초대 문구" hint="줄바꿈도 청첩장에 그대로 담겨요."><textarea rows={7} value={data.invitation} onChange={e => update('invitation', e.target.value)} maxLength={2000} /></Field><Field label="마무리 인사"><textarea rows={3} value={data.closing} onChange={e => update('closing', e.target.value)} maxLength={1000} /></Field></div></div>}
-          {tab === 'photos' && <div className="editor-panel"><SectionHeading eyebrow="02 / OUR MOMENTS" title="우리, 가장 빛나는 순간" description="사진 한 장으로 두 분의 분위기가 완성돼요." /><CoverStylePicker data={data} onChange={onChange} /><div className="editor-section editor-section-first"><div className="editor-inline-heading"><h3>첫 화면 사진</h3><span>JPG · PNG · WEBP · AVIF / 최대 8MB</span></div><input ref={coverInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="첫 화면 사진 파일 선택" onChange={event => void uploadPhotos(event, true)} />{data.coverPhoto ? <div className="editor-cover-photo"><img src={data.coverPhoto} alt="첫 화면 사진 미리보기" /><div><button className="editor-button editor-button-white" onClick={() => coverInput.current?.click()}><ImagePlus size={16} />사진 바꾸기</button><button className="editor-photo-remove" onClick={() => update('coverPhoto', '')} aria-label="첫 화면 사진 삭제"><Trash2 size={17} /></button></div></div> : <button className="editor-upload-zone" onClick={() => coverInput.current?.click()}><span><ImagePlus size={30} strokeWidth={1.2} /></span><strong>첫 장에 담을 사진을 선택해 주세요</strong><small>세로 사진이 가장 예쁘게 어울려요</small><em>사진 선택하기 <Plus size={14} /></em></button>}<p className="editor-help">사진이 없어도 준비된 일러스트와 함께 청첩장이 예쁘게 보여요.</p></div><div className="editor-section"><div className="editor-inline-heading"><h3>함께한 순간 <span className="editor-count">{data.photos.length}/24</span></h3><button className="editor-text-button" onClick={() => galleryInput.current?.click()} disabled={data.photos.length >= 24}><Plus size={16} />사진 추가</button></div><input ref={galleryInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple aria-label="갤러리 사진 파일 선택" onChange={event => void uploadPhotos(event, false)} />{data.photos.length === 0 ? <button className="editor-gallery-empty" onClick={() => galleryInput.current?.click()}><Images size={26} strokeWidth={1.1} /><span>기억하고 싶은 순간들을 담아 주세요.</span><small>여러 장을 한 번에 선택할 수 있어요</small></button> : <div className="editor-photo-grid">{data.photos.map((photo, index) => <div className="editor-photo-card" key={photo.id}><img src={photo.url} alt={photo.alt} /><div className="editor-photo-controls"><span>{String(index + 1).padStart(2, '0')}</span><button aria-label={`${index + 1}번 사진 앞으로 이동`} disabled={index === 0} onClick={() => movePhoto(index, -1)}><ArrowUp size={15} /></button><button aria-label={`${index + 1}번 사진 뒤로 이동`} disabled={index === data.photos.length - 1} onClick={() => movePhoto(index, 1)}><ArrowDown size={15} /></button><button aria-label={`${index + 1}번 사진 삭제`} onClick={() => update('photos', data.photos.filter(item => item.id !== photo.id))}><Trash2 size={15} /></button></div><input aria-label={`${index + 1}번 사진 설명`} value={photo.alt} onChange={e => update('photos', data.photos.map(item => item.id === photo.id ? { ...item, alt: e.target.value } : item))} maxLength={120} /></div>)}</div>}</div></div>}
+          {tab === 'photos' && <div className="editor-panel"><SectionHeading eyebrow="02 / OUR MOMENTS" title="우리, 가장 빛나는 순간" description="사진 한 장으로 두 분의 분위기가 완성돼요." /><CoverStylePicker data={data} onChange={onChange} /><div className="editor-section editor-section-first"><div className="editor-inline-heading"><h3>첫 화면 사진</h3><span>JPG · PNG · WEBP · AVIF / 최대 8MB</span></div><input ref={coverInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="첫 화면 사진 파일 선택" onChange={event => void uploadPhotos(event, true)} />{data.coverPhoto ? <CoverPhotoEditor photo={data.coverPhoto} design={data.design} onPosition={(photoPositionX, photoPosition) => update('design', { ...data.design, photoPositionX, photoPosition })} onReplace={() => coverInput.current?.click()} onRemove={() => update('coverPhoto', '')} /> : <button className="editor-upload-zone" onClick={() => coverInput.current?.click()}><span><ImagePlus size={30} strokeWidth={1.2} /></span><strong>첫 장에 담을 사진을 선택해 주세요</strong><small>세로 사진이 가장 예쁘게 어울려요</small><em>사진 선택하기 <Plus size={14} /></em></button>}<p className="editor-help">사진이 없어도 준비된 일러스트와 함께 청첩장이 예쁘게 보여요.</p></div><div className="editor-section"><div className="editor-inline-heading"><h3>함께한 순간 <span className="editor-count">{data.photos.length}/24</span></h3><button className="editor-text-button" onClick={() => galleryInput.current?.click()} disabled={data.photos.length >= 24}><Plus size={16} />사진 추가</button></div><input ref={galleryInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple aria-label="갤러리 사진 파일 선택" onChange={event => void uploadPhotos(event, false)} />{data.photos.length === 0 ? <button className="editor-gallery-empty" onClick={() => galleryInput.current?.click()}><Images size={26} strokeWidth={1.1} /><span>기억하고 싶은 순간들을 담아 주세요.</span><small>여러 장을 한 번에 선택할 수 있어요</small></button> : <div className="editor-photo-grid">{data.photos.map((photo, index) => <div className="editor-photo-card" key={photo.id}><img src={photo.url} alt={photo.alt} /><div className="editor-photo-controls"><span>{String(index + 1).padStart(2, '0')}</span><button aria-label={`${index + 1}번 사진 앞으로 이동`} disabled={index === 0} onClick={() => movePhoto(index, -1)}><ArrowUp size={15} /></button><button aria-label={`${index + 1}번 사진 뒤로 이동`} disabled={index === data.photos.length - 1} onClick={() => movePhoto(index, 1)}><ArrowDown size={15} /></button><button aria-label={`${index + 1}번 사진 삭제`} onClick={() => update('photos', data.photos.filter(item => item.id !== photo.id))}><Trash2 size={15} /></button></div><input aria-label={`${index + 1}번 사진 설명`} value={photo.alt} onChange={e => update('photos', data.photos.map(item => item.id === photo.id ? { ...item, alt: e.target.value } : item))} maxLength={120} /></div>)}</div>}</div></div>}
           {tab === 'venue' && <div className="editor-panel"><SectionHeading eyebrow="03 / THE PLACE" title="우리의 시작을 함께할 곳" description="지도에서 예식장 위치를 확인하고, 네이버 지도로 길을 안내해요." />
             <VenueSearch venue={data.venue} onSelect={place => {
               updateVenue(place);
