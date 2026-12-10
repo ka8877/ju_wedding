@@ -3,10 +3,9 @@ import type { FormEvent } from 'react';
 import { Camera, Check, ImagePlus, LoaderCircle, Upload, X } from 'lucide-react';
 import type { WeddingData } from '../lib/types';
 import { uploadGuestPhoto } from '../lib/guest-storage';
+import { photoFileError } from '../lib/storage';
 import type { GuestPhotoReceipt } from '../lib/guest-types';
 import { GuestDialog, guestDateLabel, useGuestCapabilities } from './GuestCommon';
-
-const allowedImages = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
 export default function GuestSnap({ data, preview = false }: { data: WeddingData; preview?: boolean }) {
   const options = data.guestFeatures.snap;
@@ -30,8 +29,8 @@ export default function GuestSnap({ data, preview = false }: { data: WeddingData
   function selectFiles(selected: File[]) {
     setError('');
     if (selected.length > 5) { setError('사진은 한 번에 5장까지 선택해 주세요.'); return; }
-    if (selected.some(file => !allowedImages.includes(file.type))) { setError('JPG, PNG, WebP, AVIF 사진을 선택해 주세요. 아이폰 HEIC는 JPG로 변환해 주세요.'); return; }
-    if (selected.some(file => file.size === 0 || file.size > 8 * 1024 * 1024)) { setError('사진 한 장은 8MB 이하로 선택해 주세요. 비어 있는 파일은 전송할 수 없어요.'); return; }
+    const fileError = selected.map(photoFileError).find(Boolean);
+    if (fileError) { setError(fileError); return; }
     setFiles(selected);
   }
   async function submit(event: FormEvent) {
@@ -79,7 +78,7 @@ export default function GuestSnap({ data, preview = false }: { data: WeddingData
         <p className="guest-form-description">현장에서 담아 주신 사진을 보내 주세요.<br />한 번에 5장까지 전달할 수 있어요.</p>
         <fieldset disabled={busy || preview}>
           <div className="guest-field"><label htmlFor={`${formId}-name`}>성함 <small>선택</small></label><input id={`${formId}-name`} value={guestName} onChange={e => setGuestName(e.target.value)} maxLength={60} autoComplete="name" placeholder="사진을 보내시는 분의 성함" /></div>
-          <label className="guest-file-picker" htmlFor={`${formId}-files`}><ImagePlus size={28} strokeWidth={1.25} /><strong>사진 선택하기</strong><span>JPG · PNG · WebP · AVIF / 장당 8MB 이하</span><input id={`${formId}-files`} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" aria-label="현장 사진 파일 선택" onChange={event => { selectFiles(Array.from(event.target.files || [])); event.target.value = ''; }} /></label>
+          <label className="guest-file-picker" htmlFor={`${formId}-files`}><ImagePlus size={28} strokeWidth={1.25} /><strong>사진 선택하기</strong><span>JPG · PNG · WebP · AVIF / 전송 시 자동 압축</span><input id={`${formId}-files`} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" aria-label="현장 사진 파일 선택" onChange={event => { selectFiles(Array.from(event.target.files || [])); event.target.value = ''; }} /></label>
           {files.length > 0 && <ul className="guest-file-list" aria-label="선택한 사진">{files.map((file, index) => <li key={`${file.name}-${index}`}><Camera size={15} /><span>{file.name}</span><button type="button" aria-label={`${index + 1}번 선택 사진 빼기`} onClick={() => setFiles(items => items.filter((_, i) => i !== index))}><X size={15} /></button></li>)}</ul>}
           <p className="guest-privacy-note">전달한 사진과 성함은 신랑·신부만 확인합니다. 사진은 공개 갤러리에 자동으로 게시되지 않아요. 함께 찍힌 분들이 전달에 동의한 사진을 골라 주세요.</p>
           <label className="guest-consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} required />위 안내를 확인했고 사진을 전달하는 데 동의합니다.</label>

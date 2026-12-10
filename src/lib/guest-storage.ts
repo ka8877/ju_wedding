@@ -78,8 +78,7 @@ export async function listRsvps(): Promise<RsvpRecord[]> {
 export async function uploadGuestPhoto(file: File, guestName: string): Promise<GuestPhotoReceipt> {
   if (!guestClient) throw new Error(localMessage);
   if (typeof guestName !== 'string' || guestName.trim().length > 80) throw new Error('성함은 80자 이내로 입력해 주세요.');
-  const photo = await preparePhoto(file);
-  if (photo.size > 2 * 1024 * 1024) throw new Error('변환한 사진은 2MB까지 올릴 수 있어요. 더 작은 사진을 선택해 주세요.');
+  const photo = await preparePhoto(file, 2 * 1024 * 1024);
   const fileName = file.name.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 120).trim() || 'wedding-photo.webp';
   const { data, error } = await guestClient.rpc('reserve_wedding_guest_photo', {
     p_client_token: clientToken(), p_guest_name: guestName.trim(), p_file_name: fileName,

@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { readFile, unlink, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { expect, test } from '../e2e/helpers';
 import type { Page } from '@playwright/test';
 import { defaultWedding } from '../../src/lib/defaults';
@@ -244,6 +246,54 @@ async function mockAdminSession(page: Page) {
   }, { token: accessToken, expiration: expires, id: adminId });
   return accessToken;
 }
+
+test('large originals fit the cover, gallery and private snap upload limits', async ({ page }, testInfo) => {
+  test.slow();
+  const { PNG } = createRequire(import.meta.url)('pngjs');
+  const side = 4096;
+  const png: Buffer = PNG.sync.write({ width: side, height: side, data: randomBytes(side * side * 4) }, { deflateLevel: 0, filterType: 0 });
+  expect(png.length).toBeGreaterThan(64 * 1024 * 1024);
+  const path = testInfo.outputPath('large-photo.png');
+  await writeFile(path, png);
+
+  const requests = await mockServer(page, { snapOpen: true });
+  await mockAdminSession(page);
+  // Exercise the PNG fallback on devices whose canvas cannot encode WebP.
+  await page.addInitScript(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback) { encode.call(this, callback, 'image/png'); };
+  });
+  const uploadSizes: number[] = [];
+  await page.route(/\/storage\/v1\/object\/wedding-(?:guest-)?photos\//, async route => {
+    const request = route.request();
+    const form = await new Response(new Uint8Array(request.postDataBuffer()!), { headers: request.headers() }).formData();
+    const file = form.get('') as File;
+    uploadSizes.push(file.size);
+    const limit = request.url().includes('/wedding-guest-photos/') ? 2 : 8;
+    if (file.size > limit * 1024 * 1024) return route.fulfill({ status: 413 });
+    return route.fulfill({ json: { Key: new URL(request.url()).pathname } });
+  });
+
+  await page.goto('/#/admin');
+  await page.getByRole('button', { name: '사진', exact: true }).click();
+  await page.getByLabel('첫 화면 사진 파일 선택').setInputFiles(path);
+  await expect(page.getByLabel('첫 화면 사진 삭제')).toBeVisible();
+  await page.getByLabel('갤러리 사진 파일 선택').setInputFiles(path);
+  await expect(page.getByLabel('1번 사진 설명')).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: '현장 사진 올리기', exact: true }).click();
+  await page.getByLabel('현장 사진 파일 선택').setInputFiles(path);
+  await page.getByRole('checkbox', { name: /사진을 전달하는 데 동의/ }).check();
+  await page.getByRole('button', { name: '사진 전달하기', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: '사진이 전달되었습니다', exact: true })).toBeVisible();
+  expect(uploadSizes).toHaveLength(3);
+  expect(uploadSizes.every(size => size > 0)).toBe(true);
+  expect(requests.find(request => request.path.endsWith('/reserve_wedding_guest_photo'))?.payload).toMatchObject({
+    p_file_name: 'large-photo.png', p_byte_size: uploadSizes[2], p_content_type: 'image/png',
+  });
+  await unlink(path);
+});
 
 test('a failed admin logout keeps the draft editable for saving', async ({ page }) => {
   const requests = await mockServer(page);

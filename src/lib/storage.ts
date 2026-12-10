@@ -125,20 +125,45 @@ export async function publishWedding(data: WeddingData, openGuestAccess = false)
   return now;
 }
 
-export async function preparePhoto(file: File): Promise<Blob> {
-  if (!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type)) throw new Error('JPG, PNG, WebP, AVIF 사진을 선택해 주세요. 아이폰 HEIC 사진은 JPG로 변환해 주세요.');
-  if (file.size > 8 * 1024 * 1024) throw new Error('사진은 한 장에 8MB 이하로 선택해 주세요.');
-  if (file.size === 0) throw new Error('비어 있는 사진입니다. 다른 사진을 선택해 주세요.');
-  let bitmap: ImageBitmap;
-  try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw new Error('사진을 읽을 수 없습니다. 다른 JPG 또는 PNG 파일로 시도해 주세요.'); }
-  const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+export function photoFileError(file: File): string | undefined {
+  if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) return 'JPG, PNG, WebP, AVIF 사진을 선택해 주세요. 아이폰 HEIC 사진은 JPG로 변환해 주세요.';
+  if (file.size === 0) return '비어 있는 사진입니다. 다른 사진을 선택해 주세요.';
+}
+
+export async function preparePhoto(file: File, maxUploadBytes = 8 * 1024 * 1024): Promise<Blob> {
+  const fileError = photoFileError(file);
+  if (fileError) throw new Error(fileError);
+  const image = new Image();
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const ctx = canvas.getContext('2d');
-  if (!ctx) { bitmap.close(); throw new Error('사진 변환을 지원하지 않는 브라우저입니다.'); }
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('사진을 변환하지 못했습니다.')), 'image/webp', 0.86));
+  if (!ctx) throw new Error('사진 변환을 지원하지 않는 브라우저입니다.');
+  const source = URL.createObjectURL(file);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('사진을 읽을 수 없습니다. 다른 JPG 또는 PNG 파일로 시도해 주세요.'));
+      image.src = source;
+    });
+    const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+    let targetSide = Math.min(1800, longestSide);
+    while (targetSide >= 1) {
+      const scale = targetSide / longestSide;
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const photo = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(blob => blob?.size ? resolve(blob) : reject(new Error('사진을 변환하지 못했습니다.')), 'image/webp', 0.86);
+      });
+      if (photo.size <= maxUploadBytes) return photo;
+      // Encoders can fall back to PNG. Reduce the pixel count to fit the actual encoded size.
+      targetSide = Math.floor(targetSide * Math.sqrt(maxUploadBytes / photo.size) * 0.95);
+    }
+    throw new Error('사진을 저장할 크기로 줄이지 못했어요. 다른 사진으로 시도해 주세요.');
+  } finally {
+    image.removeAttribute('src');
+    URL.revokeObjectURL(source);
+    canvas.width = canvas.height = 0;
+  }
 }
 export async function uploadPhoto(file: File): Promise<string> {
   const photo = await preparePhoto(file);
