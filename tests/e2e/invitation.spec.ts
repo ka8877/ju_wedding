@@ -66,6 +66,7 @@ test('admins can drag photos on mobile and desktop and save the new order', asyn
 
   await handle(1).focus();
   await page.keyboard.press('Space');
+  await expect(page.locator('.editor-photo-drag-preview')).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Escape');
   await expect(page.locator('.editor-photo-drag-preview')).toHaveCount(0);
