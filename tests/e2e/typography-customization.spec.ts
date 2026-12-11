@@ -174,7 +174,7 @@ test('all navigation labels fit on one row with large text on a small phone', as
     const data = fixture();
     data.design.font = font.id; data.design.fontSize = 'large';
     await storeFixture(page, data);
-    const actions = page.getByRole('navigation', { name: '예식장 길찾기' }).locator('.invite-map-actions > :is(a,button)');
+    const actions = page.getByRole('navigation', { name: '예식장 길찾기' }).getByRole('link');
     await expect(actions).toHaveCount(3);
     await actions.first().scrollIntoViewIfNeeded();
     await page.evaluate(async () => { await document.fonts.ready; });

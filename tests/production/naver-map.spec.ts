@@ -6,7 +6,7 @@ import jsQR from 'jsqr';
 import { publicSupabaseConfig } from '../../src/lib/public-config';
 import { ceremonyDayTime } from '../../src/lib/ceremony-date';
 import { defaultDesign } from '../../src/lib/design';
-import { getVenueStation } from '../../src/lib/venue-map';
+import { getVenueCoordinates, getVenueStation } from '../../src/lib/venue-map';
 import type { Venue, WeddingDesign } from '../../src/lib/types';
 import { renderedFonts } from '../e2e/rendered-fonts';
 
@@ -187,10 +187,14 @@ test('the deployed site respects guest access and serves the published invitatio
     if (showMap) {
       await location.scrollIntoViewIfNeeded();
       const nav = location.getByRole('navigation', { name: '예식장 길찾기' });
-      await expect(nav.locator('.invite-map-actions > :is(a,button)')).toHaveText(['네이버지도', '티맵지도', '카카오내비']);
-      const kakaoNavi = nav.getByRole('button', { name: '카카오내비', exact: true });
-      await expect(kakaoNavi).toHaveAttribute('data-kakaonavi-ready', /^(true|false)$/);
-      console.log('Production KakaoNavi configuration available:', await kakaoNavi.getAttribute('data-kakaonavi-ready') === 'true');
+      await expect(nav.locator('.invite-map-actions').getByRole('link')).toHaveText(['네이버지도', '티맵지도', '카카오맵']);
+      const kakao = nav.getByRole('link', { name: '카카오맵', exact: true });
+      const pin = getVenueCoordinates(settings.venue);
+      const name = settings.venue.name.trim(), address = settings.venue.address.trim();
+      const destination = pin
+        ? `to/${encodeURIComponent(name || address)},${pin.lat},${pin.lng}`
+        : `search/${encodeURIComponent([name, address].filter(Boolean).join(' '))}`;
+      await expect(kakao).toHaveAttribute('href', `https://map.kakao.com/link/${destination}`);
       await expect(map).toHaveAttribute('data-map-provider', 'naver');
       await expect(map).toHaveAttribute('data-map-state', 'ready', { timeout: 25_000 });
       await expect(map.getByRole('region')).toBeVisible();

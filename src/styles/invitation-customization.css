@@ -16,7 +16,7 @@
 [data-button-shape='square'] { --invite-button-radius: 0px; }
 [data-button-shape='soft'] { --invite-button-radius: 6px; }
 [data-button-shape='pill'] { --invite-button-radius: 999px; }
-[data-button-shape] :is(.invite-outline-button, .invite-map-actions > :is(a,button), .guest-action, .guest-side-options button, .wedding-share-button, .invite-account > button) { border-radius: var(--invite-button-radius); }
+[data-button-shape] :is(.invite-outline-button, .invite-map-actions > a, .guest-action, .guest-side-options button, .wedding-share-button, .invite-account > button) { border-radius: var(--invite-button-radius); }
 .invitation[data-gallery-gap='narrow'] .invite-gallery { gap: 2px; }
 .invitation[data-gallery-gap='normal'] .invite-gallery { gap: 6px; }
 .invitation[data-gallery-gap='wide'] .invite-gallery { gap: 14px; }

@@ -55,7 +55,7 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
     Number(getComputedStyle(item.querySelector('h4')!).fontWeight) >= 600 &&
     (index === 0 || parseFloat(getComputedStyle(item).borderTopWidth) >= 1)
   ))).toBe(true);
-  await expect(page.getByRole('button', { name: '카카오내비', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: '카카오맵', exact: true })).toBeVisible();
   const shuttle = page.locator('#location .invite-directions .invite-shuttle-direction');
   await expect(shuttle).toBeVisible();
   await expect(shuttle.locator('p')).toHaveText('경주 탑승 안내 테스트');

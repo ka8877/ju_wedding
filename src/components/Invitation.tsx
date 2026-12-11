@@ -267,7 +267,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
           </div>}
           {!data.venue.address && <p className="invite-pending-info">정확한 주소는 추후 안내드릴게요.</p>}
           <VenueMap venue={data.venue} className="invite-venue-map" />
-          <VenueDirections venue={data.venue} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} />
+          <VenueDirections venue={data.venue} />
         </> : <div className="invite-venue-pending"><MapPin size={25} strokeWidth={1} /><p>소중한 분들을 모실 공간을<br />정성껏 준비하고 있어요.</p><span>장소가 정해지면 이곳에서 안내드릴게요.</span></div>}
         {(directions.length > 0 || showShuttle || showShuttleSignup) && <div className="invite-directions">
           {directions.map(({ label, note, details }) => <div key={label}>

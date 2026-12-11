@@ -70,28 +70,22 @@ function shuttleRegistration(page: Page) {
   return page.locator('#location').getByRole('button', { name: '경주 대절버스 신청', exact: true });
 }
 
-test('KakaoNavi receives the published venue name and exact WGS84 coordinates from the mobile button', async ({ page }) => {
+test('Kakao Map opens a search for the published venue when no pin is available', async ({ page }) => {
   const wedding = data();
   wedding.guestFeatures.opening.enabled = false;
-  wedding.guestFeatures.sharing.kakaoJavascriptKey = 'a'.repeat(32);
-  Object.assign(wedding.venue, { name: '우리 예식장', address: '서울 용산구 테스트로 3', lat: 37.5312, lng: 126.9835 });
+  Object.assign(wedding.venue, { name: '예식장 A&B #3', address: '서울 용산구 테스트로 3', lat: null, lng: null });
   await mockServer(page, { wedding });
-  await page.route('https://t1.kakaocdn.net/kakao_js_sdk/**', route => route.fulfill({
-    contentType: 'application/javascript',
-    headers: { 'Access-Control-Allow-Origin': '*' },
-    body: `let initialized = false; window.Kakao = {
-      init() { initialized = true; }, isInitialized() { return initialized; },
-      Navi: { start(destination) { if (initialized) window.testNaviDestination = destination; } }
-    };`,
-  }));
+  const sdkRequests: string[] = [];
+  page.on('request', request => { if (request.url().includes('kakao_js_sdk/')) sdkRequests.push(request.url()); });
+  await page.route('https://map.kakao.com/**', route => route.fulfill({ contentType: 'text/plain', body: '테스트 검색 결과' }));
   await page.goto('/#location');
   const nav = page.getByRole('navigation', { name: '예식장 길찾기' });
-  const kakao = nav.getByRole('button', { name: '카카오내비', exact: true });
-  await expect(kakao).toHaveAttribute('data-kakaonavi-ready', 'true');
+  const kakao = nav.getByRole('link', { name: '카카오맵', exact: true });
+  const search = 'https://map.kakao.com/link/search/' + encodeURIComponent(wedding.venue.name + ' ' + wedding.venue.address);
+  await expect(kakao).toHaveAttribute('href', search);
   await kakao.click();
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'testNaviDestination'))).toEqual({
-    name: wedding.venue.name, x: wedding.venue.lng, y: wedding.venue.lat, coordType: 'wgs84',
-  });
+  await expect(page).toHaveURL(search);
+  expect(sdkRequests).toEqual([]);
 });
 
 async function fillRsvp(page: Page) {
