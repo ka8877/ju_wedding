@@ -36,17 +36,20 @@ test('admins can drag photos on mobile and desktop and save the new order', asyn
   };
 
   await grid.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  // Wait for the compositor to apply the scroll before using viewport touch coordinates.
+  await handle(1).tap({ trial: true });
   const from = await position(1);
   const to = await position(4);
   const touch = await page.context().newCDPSession(page);
   try {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-    for (const progress of [.15, .4, .75, 1]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + 12, y: from.y + 12 }] });
+    await expect(page.locator('.editor-photo-drag-preview')).toBeVisible();
+    for (const progress of [.4, .75, 1]) {
       const x = Math.round(from.x + (to.x - from.x) * progress);
       const y = Math.round(from.y + (to.y - from.y) * progress);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
     }
-    await expect(page.locator('.editor-photo-drag-preview')).toBeVisible();
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } finally { await touch.detach(); }
   await expect.poll(order).toEqual(['예식장', '산책', '노을', '정원']);
