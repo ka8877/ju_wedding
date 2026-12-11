@@ -81,7 +81,7 @@ export default function MusicPlayer({ settings, preview = false }: { settings: M
   const control = <div className={`invite-music-player${preview ? ' invite-music-player--preview' : ''}`} data-invitation-font={invitationFont} data-music-track={settings.source === 'builtin' ? track.id : 'custom'}>
     <button type="button" className="invite-music-toggle" onClick={() => void toggle()} aria-label={playing ? '배경음악 일시정지' : '배경음악 재생'} aria-pressed={playing} disabled={busy} title={settings.source === 'builtin' ? `${track.title} · ${track.mood}` : '버튼을 누르면 음악이 재생됩니다'}>
       {busy ? <LoaderCircle size={15} className="app-spin" /> : playing ? <Pause size={14} /> : <Play size={14} />}
-      <span>{preview ? playing ? '미리듣기 멈추기' : '미리듣기' : 'BGM'}</span>
+      <span>{preview ? playing ? '미리듣기 멈추기' : '미리듣기' : '음악'}</span>
       {preview && <Music2 size={14} strokeWidth={1.5} />}
     </button>
     {error && <p role="status">{error}</p>}

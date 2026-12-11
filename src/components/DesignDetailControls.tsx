@@ -24,7 +24,7 @@ export default function DesignDetailControls({ design, onChange }: { design: Wed
       <div className="design-detail-grid">
         <Choice label="줄 간격" hint="초대의 말과 안내 문장의 줄 사이" value={design.lineSpacing} options={lineSpacings} onChange={lineSpacing => onChange({ lineSpacing })} />
         <Choice label="글자 간격" hint="본문과 안내 문장의 글자 사이" value={design.letterSpacing} options={letterSpacings} onChange={letterSpacing => onChange({ letterSpacing })} />
-        <Choice label="본문 정렬" hint="초대 문구·말씀·기도·마무리 인사" value={design.bodyAlignment} options={bodyAlignments} onChange={bodyAlignment => onChange({ bodyAlignment })} />
+        <Choice label="본문 정렬" hint="초대 문구·기도·마무리 인사" value={design.bodyAlignment} options={bodyAlignments} onChange={bodyAlignment => onChange({ bodyAlignment })} />
         <Choice label="구역 사이 여백" hint="이야기마다 숨을 고르는 공간" value={design.sectionSpacing} options={sectionSpacings} onChange={sectionSpacing => onChange({ sectionSpacing })} />
         <Choice label="버튼 모양" hint="참석 응답·캘린더·공유 버튼의 모서리" value={design.buttonShape} options={buttonShapes} onChange={buttonShape => onChange({ buttonShape })} />
         <Choice label="사진 사이 간격" hint="갤러리에 담은 사진끼리의 거리" value={design.galleryGap} options={galleryGaps} onChange={galleryGap => onChange({ galleryGap })} />

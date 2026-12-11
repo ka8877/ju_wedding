@@ -3,8 +3,7 @@ import { expect, test } from '@playwright/test';
 test('quick recommendations and random styling preserve personal content without publishing automatically', async ({ page, context }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('/#/admin');
-  await page.getByLabel('신부 이름', { exact: true }).fill('권주영');
-  await page.getByLabel('신부 영문 이름', { exact: true }).fill('Our Juyoung');
+  await page.getByLabel('신부 이름', { exact: true }).fill('주영 테스트');
   await page.getByLabel('초대 문구', { exact: true }).fill('두 사람이 직접 쓴 소중한 초대 문구입니다.');
   await page.getByRole('button', { name: '디자인', exact: true }).click();
   await expect(page.locator('.design-advanced')).toHaveJSProperty('open', false);
@@ -19,7 +18,7 @@ test('quick recommendations and random styling preserve personal content without
     await page.getByRole('button', { name: '랜덤 스타일 추천', exact: true }).click();
     const current = await preview.evaluate(el => [el.getAttribute('data-template'), el.getAttribute('data-theme'), el.getAttribute('data-font'), el.getAttribute('data-background')]);
     expect(current).not.toEqual(previous); previous = current;
-    await expect(preview).toContainText('Our Juyoung');
+    await expect(preview.locator('.invite-korean-names')).toContainText('주영 테스트');
     await expect(preview.locator('.invite-letter-copy')).toHaveText('두 사람이 직접 쓴 소중한 초대 문구입니다.');
     await expect(preview.locator('[data-section="verse"]')).toHaveCount(0);
     await expect(preview.locator('[data-section="blessing"]')).toHaveCount(0);

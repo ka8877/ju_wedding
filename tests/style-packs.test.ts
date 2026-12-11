@@ -17,9 +17,9 @@ function personalInvitation(): WeddingData {
   data.venue = { ...data.venue, name: '테스트 예식장', hall: '우리의 홀', address: '테스트 주소', lat: 37.5665, lng: 126.978, transport: '직접 쓴 교통 안내', parking: '직접 쓴 주차 안내' };
   data.accounts = [{ id: 'our-account', side: 'bride', bank: '테스트은행', holder: '테스트 신부', number: '000-000' }];
   data.design = {
-    ...data.design, fontSize: 'large', accentColor: '#123456', photoPosition: 73,
+    ...data.design, coverLayout: 'theme', fontSize: 'large', accentColor: '#123456', photoPosition: 73,
     heroTitle: 'Our own title', heroSubtitle: '우리의 한 줄', closingTitle: 'Our own closing',
-    sectionOrder: [...sectionIds].reverse(), hiddenSections: ['verse', 'gallery', 'accounts'],
+    sectionOrder: [...sectionIds].reverse(), hiddenSections: ['gallery', 'accounts'],
     sectionTitles: { invitation: '우리의 초대', gallery: '우리의 순간', location: '우리의 장소', accounts: '우리의 마음' },
     showBlessing: false, blessingTitle: '직접 쓴 기도 제목', blessing: '직접 쓴 기도문',
   };

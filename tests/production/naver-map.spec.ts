@@ -101,16 +101,17 @@ test('the deployed site respects guest access and serves the published invitatio
       expect(proof!.nameRevealTime).toBeGreaterThanOrEqual(7.4);
       console.log(`Production entrance proof (${visit}):`, JSON.stringify(proof));
     }
-    await expect(page.locator('.invite-footer-mark strong')).toHaveText(/^Hyunbum\s*&/);
+    await expect(page.locator('.invite-closing-names')).toContainText('조현범');
+    await expect(page.locator('.invite-closing-names')).toContainText('권주영');
     const fontFamilies: Record<string, string> = { serif: 'Noto Serif KR', sans: 'Noto Sans KR', romantic: 'Gowun Batang', myeongjo: 'Nanum Myeongjo', handwriting: 'Nanum Pen Script', 'clear-handwriting': 'Gaegu' };
     const selectedFont = (await page.locator('.invitation').getAttribute('data-font'))!;
     const expectedFamily = fontFamilies[selectedFont];
     expect(expectedFamily).toBeTruthy();
-    for (const selector of ['#wedding-title', '.invite-korean-names', '.invite-hero-date', '.invite-letter-copy', '.invite-calendar-grid > span', '.invite-outline-button', '.invite-footer-mark strong', '.invite-music-toggle']) {
+    for (const selector of ['.invite-hero-date', '.invite-letter-copy', '.invite-calendar-grid > span', '.invite-outline-button', '.invite-closing-names', '.invite-music-toggle']) {
       const text = page.locator(selector).first();
       if (await text.count()) expect(await text.evaluate(element => getComputedStyle(element).fontFamily)).toContain(expectedFamily);
     }
-    console.log('Production typography proof:', JSON.stringify({ selectedFont, family: expectedFamily, titleBodyDateButtons: true }));
+    console.log('Production typography proof:', JSON.stringify({ selectedFont, family: expectedFamily, bodyDateButtons: true }));
     await page.screenshot({ path: testInfo.outputPath('invitation-mobile.png') });
     await page.locator('[data-section="location"]').scrollIntoViewIfNeeded();
     await expect(map).toHaveAttribute('data-map-provider', 'naver');

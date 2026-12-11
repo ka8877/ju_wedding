@@ -75,7 +75,7 @@ function isValidDesign(value: unknown): boolean {
     && buttonShapes.some(option => option.id === d.buttonShape) && galleryGaps.some(option => option.id === d.galleryGap)
     && typeof d.accentColor === 'string' && (d.accentColor === '' || /^#[0-9a-fA-F]{6}$/.test(d.accentColor))
     && designText(d.heroTitle, 100) && designText(d.heroSubtitle, 150) && designText(d.closingTitle, 150)
-    && ['arch','rectangle','oval'].includes(d.photoShape) && ['auto','garden'].includes(d.coverStyle) && position(d.photoPosition) && position(d.photoPositionX)
+    && ['portrait','theme'].includes(d.coverLayout) && ['arch','rectangle','oval'].includes(d.photoShape) && ['auto','garden'].includes(d.coverStyle) && position(d.photoPosition) && position(d.photoPositionX)
     && ['mosaic','grid','film'].includes(d.galleryLayout) && typeof d.showDecoration === 'boolean'
     && sections(d.sectionOrder, true) && sections(d.hiddenSections) && !!d.sectionTitles && typeof d.sectionTitles === 'object'
     && ['invitation','gallery','location','accounts'].every(k => designText(d.sectionTitles[k as keyof typeof d.sectionTitles], 100))
@@ -118,8 +118,9 @@ export function normalizeWedding(value: unknown): WeddingData {
   const raw = value as WeddingData;
   if (raw.design !== undefined && (!raw.design || typeof raw.design !== 'object' || Array.isArray(raw.design))) throw new Error('디자인 설정 형식이 올바르지 않습니다.');
   // Validate stored lists before normalization: never silently repair duplicate/unknown section IDs.
+  const storedSectionIds = new Set<string>([...sectionIds, 'verse', 'shuttle']);
   for (const list of [raw.design?.sectionOrder, raw.design?.hiddenSections]) {
-    if (list !== undefined && (!Array.isArray(list) || list.some(id => !sectionIds.includes(id)) || new Set(list).size !== list.length)) throw new Error('청첩장 섹션 설정이 올바르지 않습니다.');
+    if (list !== undefined && (!Array.isArray(list) || list.some(id => !storedSectionIds.has(id)) || new Set(list).size !== list.length)) throw new Error('청첩장 섹션 설정이 올바르지 않습니다.');
   }
   const legacy = raw.preferencesVersion === undefined;
   const blank = (v: unknown) => typeof v === 'string' && !v.trim();
@@ -149,6 +150,8 @@ export function normalizeWedding(value: unknown): WeddingData {
     guestFeatures: guestFeatures(raw.guestFeatures),
   };
   if (!isWeddingData(data)) throw new Error('청첩장 데이터 형식을 확인할 수 없습니다.');
+  const oldHiddenSections: readonly string[] = raw.design?.hiddenSections ?? [];
+  if (oldHiddenSections.includes('shuttle')) data.guestFeatures.shuttle.enabled = false;
   return data;
 }
 

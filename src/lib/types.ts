@@ -28,7 +28,7 @@ export type ThemeId = 'olive' | 'rose' | 'sand' | 'ivory' | 'sage' | 'lavender' 
 export type TemplateId = 'garden' | 'editorial' | 'photo' | 'classic' | 'chapel' | 'letter';
 export type FontId = 'serif' | 'sans' | 'romantic' | 'myeongjo' | 'handwriting' | 'clear-handwriting';
 export type BackgroundId = 'plain' | 'paper' | 'linen' | 'watercolor' | 'petals' | 'starlight';
-export type SectionId = 'invitation' | 'verse' | 'calendar' | 'gallery' | 'rsvp' | 'snap' | 'location' | 'shuttle' | 'accounts' | 'blessing';
+export type SectionId = 'invitation' | 'calendar' | 'gallery' | 'rsvp' | 'snap' | 'location' | 'accounts' | 'blessing';
 export interface WeddingGuestFeatures {
   music: { enabled: boolean; source: 'builtin' | 'url'; trackId: BuiltinMusicTrackId; url: string; volume: number; };
   opening: { enabled: boolean; };
@@ -55,6 +55,7 @@ export interface WeddingDesign {
   closingTitle: string;
   photoShape: 'arch' | 'rectangle' | 'oval';
   coverStyle: 'auto' | 'garden';
+  coverLayout: 'portrait' | 'theme';
   photoPosition: number;
   photoPositionX: number;
   galleryLayout: 'mosaic' | 'grid' | 'film';
@@ -75,6 +76,7 @@ export interface WeddingData {
   time: string;
   invitation: string;
   closing: string;
+  /** Older saved invitations can still contain verse text. */
   showVerse: boolean;
   verse: string;
   verseReference: string;

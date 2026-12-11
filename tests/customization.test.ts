@@ -13,7 +13,7 @@ const fields = Object.keys(customizations) as (keyof typeof customizations)[];
 
 function personalInvitation() {
   const data = structuredClone(defaultWedding);
-  data.design = { ...data.design, ...customizations, heroTitle: '직접 쓴 첫 문장', hiddenSections: ['verse', 'accounts'] };
+  data.design = { ...data.design, ...customizations, heroTitle: '직접 쓴 첫 문장', hiddenSections: ['gallery', 'accounts'] };
   data.invitation = '둘이 함께 쓴 초대 문구';
   data.closing = '잊지 않을 감사의 마음';
   data.coverPhoto = 'https://example.test/our-cover.webp';

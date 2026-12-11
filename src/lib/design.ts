@@ -1,24 +1,24 @@
 import type { BackgroundId, FontId, SectionId, TemplateId, ThemeId, WeddingData, WeddingDesign } from './types';
 
 export const sectionLabels: Record<SectionId, string> = {
-  invitation: '초대의 말', verse: '성경 말씀', calendar: '예식 달력', gallery: '사진 갤러리', rsvp: '참석 여부', snap: '현장 스냅', location: '오시는 길', shuttle: '대절버스 안내', accounts: '마음 전하실 곳', blessing: '축복의 기도',
+  invitation: '초대의 말', calendar: '예식 달력', gallery: '사진 갤러리', rsvp: '참석 여부', snap: '현장 스냅', location: '오시는 길', accounts: '마음 전하실 곳', blessing: '축복의 기도',
 };
-export const sectionIds: SectionId[] = ['invitation', 'verse', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'shuttle', 'accounts', 'blessing'];
+export const sectionIds: SectionId[] = ['invitation', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'accounts', 'blessing'];
 export const defaultDesign: WeddingDesign = {
   template: 'garden', font: 'serif', background: 'plain', fontSize: 'normal', accentColor: '',
   lineSpacing: 'normal', letterSpacing: 'normal', sectionSpacing: 'normal', bodyAlignment: 'center', buttonShape: 'soft', galleryGap: 'normal',
-  heroTitle: 'With you,\nalways.', heroSubtitle: '함께여서, 더 아름다운 날', closingTitle: 'Forever begins with us.',
-  photoShape: 'arch', coverStyle: 'auto', photoPosition: 50, photoPositionX: 50, galleryLayout: 'mosaic', showDecoration: true,
+  heroTitle: 'With you,\nalways.', heroSubtitle: '함께여서, 더 아름다운 날', closingTitle: '',
+  photoShape: 'arch', coverStyle: 'auto', coverLayout: 'portrait', photoPosition: 50, photoPositionX: 50, galleryLayout: 'mosaic', showDecoration: true,
   sectionOrder: [...sectionIds], hiddenSections: [],
-  sectionTitles: { invitation: '우리, 결혼합니다.', gallery: '사랑이 머문 순간들', location: '마음이 만나는 곳', accounts: '마음 전하실 곳' },
+  sectionTitles: { invitation: '우리, 결혼합니다.', gallery: '우리의 사진', location: '오시는 길', accounts: '마음 전하실 곳' },
   showBlessing: false, blessingTitle: '우리의 가정을 위한 기도',
   blessing: '하나님, 서로에게 선물로 주신 두 사람이\n기쁠 때나 어려울 때나 사랑으로 함께하게 하소서.\n\n작은 일에도 감사하고, 서로를 위해 기도하며\n따뜻한 사랑을 나누는 가정이 되게 하소서.',
 };
 export const palettes: { id: ThemeId; name: string; color: string; background: string; description: string }[] = [
-  { id: 'olive', name: '올리브 가든', color: '#58644f', background: '#f4f3eb', description: '자연을 닮은 차분한 초록' },
+  { id: 'olive', name: '올리브 가든', color: '#58724f', background: '#f1f4ee', description: '자연을 닮은 차분한 초록' },
   { id: 'rose', name: '로지 모먼트', color: '#976569', background: '#faf0ed', description: '은은한 장밋빛 로맨스' },
   { id: 'sand', name: '샌드 레터', color: '#94775a', background: '#f5eee4', description: '오래 간직할 따뜻한 편지' },
-  { id: 'ivory', name: '퓨어 아이보리', color: '#52504a', background: '#fffdfa', description: '꾸밈없이 우아한 클래식' },
+  { id: 'ivory', name: '퓨어 아이보리', color: '#597453', background: '#f3f5f2', description: '꾸밈없이 우아한 클래식' },
   { id: 'sage', name: '세이지 브리즈', color: '#53756b', background: '#edf4ef', description: '싱그러운 정원의 바람' },
   { id: 'lavender', name: '라벤더 무드', color: '#766184', background: '#f5f0f7', description: '서정적인 연보라의 순간' },
   { id: 'midnight', name: '미드나잇 블루', color: '#c7ad79', background: '#1f2b3b', description: '별빛을 담은 저녁의 약속' },
@@ -116,12 +116,6 @@ export function randomizeStyle(data: WeddingData, random: () => number = Math.ra
   const pack = choices[Math.floor(sample * choices.length)] ?? stylePacks[0];
   return { data: applyStylePack(data, pack.id), pack };
 }
-export const versePresets = [
-  { name: '사랑', reference: '고린도전서 13:13', text: '그런즉 믿음, 소망, 사랑, 이 세 가지는 항상 있을 것인데\n그 중의 제일은 사랑이라.' },
-  { name: '함께함', reference: '전도서 4:9', text: '두 사람이 한 사람보다 나음은\n그들이 수고함으로 좋은 상을 얻을 것임이라.' },
-  { name: '온전한 사랑', reference: '골로새서 3:14', text: '이 모든 것 위에 사랑을 더하라\n이는 온전하게 매는 띠니라.' },
-  { name: '서로 사랑', reference: '요한일서 4:19', text: '우리가 사랑함은\n그가 먼저 우리를 사랑하셨음이라.' },
-];
 export const invitationPresets = [
   { id: 'warm', name: '다정한 초대', text: '서로의 가장 다정한 집이 되어\n같은 곳을 바라보며 걸어가려 합니다.\n\n저희의 새로운 시작에 함께하시어\n따뜻한 축복을 더해 주세요.' },
   { id: 'simple', name: '담백한 초대', text: '서로의 하루를 아끼며\n오래도록 함께하고 싶은 사람을 만났습니다.\n\n한 걸음 더 나아가는 저희의 시작에\n소중한 당신을 초대합니다.' },
@@ -130,23 +124,33 @@ export const invitationPresets = [
 
 export function getDesign(data: Pick<WeddingData, 'design'>): WeddingDesign {
   const saved = data.design;
-  const order = [...(saved?.sectionOrder ?? [])];
+  const order = (saved?.sectionOrder ?? []).filter(id => sectionIds.includes(id));
   for (const id of sectionIds) {
     if (order.includes(id)) continue;
-    const after: Partial<Record<SectionId, SectionId>> = { rsvp: 'gallery', snap: 'rsvp', shuttle: 'location' };
+    const after: Partial<Record<SectionId, SectionId>> = { rsvp: 'gallery', snap: 'rsvp' };
     const anchor = after[id];
     const index = anchor ? order.indexOf(anchor) : -1;
     if (index >= 0) order.splice(index + 1, 0, id);
     else order.push(id);
   }
+  const sectionTitles = { ...defaultDesign.sectionTitles, ...saved?.sectionTitles };
+  let closingTitle = saved?.closingTitle === undefined ? defaultDesign.closingTitle : saved.closingTitle;
+  if (saved && saved.coverLayout === undefined) {
+    // Migrate the stock copy once; explicit titles can still be chosen in the editor.
+    if (/^마음이\s*만나는\s*곳$/.test(sectionTitles.location)) sectionTitles.location = defaultDesign.sectionTitles.location;
+    if (sectionTitles.gallery === '사랑이 머문 순간들') sectionTitles.gallery = defaultDesign.sectionTitles.gallery;
+    if (closingTitle === 'Forever begins with us.') closingTitle = defaultDesign.closingTitle;
+  }
   return { ...structuredClone(defaultDesign), ...saved,
+    closingTitle,
+    coverLayout: saved?.coverLayout === undefined ? defaultDesign.coverLayout : saved.coverLayout,
     lineSpacing: saved?.lineSpacing === undefined ? defaultDesign.lineSpacing : saved.lineSpacing,
     letterSpacing: saved?.letterSpacing === undefined ? defaultDesign.letterSpacing : saved.letterSpacing,
     sectionSpacing: saved?.sectionSpacing === undefined ? defaultDesign.sectionSpacing : saved.sectionSpacing,
     bodyAlignment: saved?.bodyAlignment === undefined ? saved?.template === 'editorial' ? 'left' : defaultDesign.bodyAlignment : saved.bodyAlignment,
     buttonShape: saved?.buttonShape === undefined ? defaultDesign.buttonShape : saved.buttonShape,
     galleryGap: saved?.galleryGap === undefined ? defaultDesign.galleryGap : saved.galleryGap,
-    sectionTitles: { ...defaultDesign.sectionTitles, ...saved?.sectionTitles }, sectionOrder: order, hiddenSections: [...(saved?.hiddenSections ?? [])] };
+    sectionTitles, sectionOrder: order, hiddenSections: (saved?.hiddenSections ?? []).filter(id => sectionIds.includes(id)) };
 }
 export function applyTemplate(data: WeddingData, id: TemplateId): WeddingData {
   const preset = templates.find(t => t.id === id)!;
@@ -154,10 +158,10 @@ export function applyTemplate(data: WeddingData, id: TemplateId): WeddingData {
   const previous = templates.find(t => t.id === design.template);
   const presetTitle = !design.heroTitle || design.heroTitle === previous?.title || design.heroTitle === defaultDesign.heroTitle;
   const presetSubtitle = !design.heroSubtitle || design.heroSubtitle === previous?.subtitle || design.heroSubtitle === defaultDesign.heroSubtitle;
-  return { ...data, theme: preset.theme, ...(id === 'chapel' ? { showVerse: true } : {}), design: { ...design, template: id, font: preset.font, photoShape: preset.photoShape,
+  return { ...data, theme: preset.theme, design: { ...design, template: id, font: preset.font, photoShape: preset.photoShape,
     heroTitle: presetTitle ? preset.title : design.heroTitle,
     heroSubtitle: presetSubtitle ? preset.subtitle : design.heroSubtitle,
     accentColor: '',
-    ...(id === 'chapel' ? { showBlessing: true, hiddenSections: design.hiddenSections.filter(s => s !== 'verse' && s !== 'blessing') } : {}),
+    ...(id === 'chapel' ? { showBlessing: true, hiddenSections: design.hiddenSections.filter(s => s !== 'blessing') } : {}),
   } };
 }

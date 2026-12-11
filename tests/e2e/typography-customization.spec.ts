@@ -17,6 +17,7 @@ function fixture() {
   data.design.template = 'letter';
   data.design.heroTitle = '우리만의\n오래된 약속';
   data.design.heroSubtitle = '두 사람이 직접 남긴 한 줄';
+  data.design.closingTitle = '축하해 주셔서 감사합니다.';
   data.invitation = '서로의 하루에 다정히 머물며\n같은 길을 걸어가겠습니다.\n\n저희가 직접 쓴 소중한 초대입니다.';
   data.closing = '함께해 주시는 마음을 오래 기억하겠습니다.';
   data.groom.phone = '01012345678';
@@ -84,7 +85,7 @@ test('every typeface reaches the whole invitation and its portaled guest control
       await expect(main).toHaveAttribute('data-invitation-font', choice.id);
       await page.evaluate(async () => { await document.fonts.ready; });
       // These were independently hard-coded families before global application.
-      const selectors = ['#wedding-title', '.invite-korean-names', '.invite-english-names', '.invite-hero-date', '.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-actions .invite-map-label'];
+      const selectors = ['.invite-hero-date', '.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-actions .invite-map-label'];
       for (const selector of selectors) await expectFont(main.locator(selector).first(), typefaces[choice.id]);
       await expectFont(page.locator('.invite-music-player:not(.invite-music-player--preview) .invite-music-toggle > span'), typefaces[choice.id]);
 

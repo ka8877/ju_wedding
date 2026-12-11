@@ -129,7 +129,6 @@ export default function InvitationSharing({ names, thumbnailUrl, shareRevision, 
       onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
       <div className="wedding-share-dialog-content">
         <button type="button" className="wedding-share-close" aria-label="QR 코드 닫기" onClick={() => setOpen(false)} autoFocus><X size={21} /></button>
-        <span className="wedding-share-eyebrow">A LITTLE INVITATION, WITH LOVE</span>
         <h2 id={titleId}>마음을 담은 초대</h2>
         <p id={descriptionId}>QR 코드를 휴대폰 카메라로 비추면<br />청첩장을 바로 열 수 있어요.</p>
         <div className="wedding-qr-frame">

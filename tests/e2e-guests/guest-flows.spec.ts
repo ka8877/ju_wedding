@@ -79,6 +79,65 @@ async function fillRsvp(page: Page) {
   return dialog;
 }
 
+test('the public portrait cover fits the phone and shows the saved names, date and venue in reading order', async ({ page }) => {
+  const wedding = data();
+  wedding.guestFeatures.opening.enabled = false;
+  wedding.coverPhoto = 'https://wedding-photos.example/portrait.jpg';
+  wedding.design.coverStyle = 'auto';
+  wedding.design.photoPositionX = 38;
+  wedding.design.photoPosition = 72;
+  // Existing invitations were saved before the portrait layout was introduced.
+  Reflect.deleteProperty(wedding.design, 'coverLayout');
+  Object.assign(wedding.design, { sectionOrder: ['invitation', 'verse', 'gallery', 'calendar', 'location', 'shuttle', 'accounts', 'blessing', 'rsvp', 'snap'] });
+  wedding.showVerse = true;
+  wedding.verse = '예전 청첩장에서만 보이던 말씀';
+  wedding.design.sectionTitles.location = '마음이 만나는 곳';
+  await mockServer(page, { wedding });
+  await page.route(wedding.coverPhoto, route => route.fulfill({ path: 'public/garden-entrance-poster.jpg' }));
+  await page.goto('/');
+  const cover = page.locator('.invite-portrait-main');
+  const topDate = cover.locator('.invite-cover-date');
+  const names = cover.getByRole('heading', { level: 1 });
+  const photo = cover.locator('.invite-cover-image');
+  const details = cover.locator('.invite-hero-date');
+  const venue = cover.locator('.invite-hero-venue');
+  await expect(topDate).toHaveText('2027 / 02 / 20');
+  await expect(names).toHaveText(/조현범\s*·\s*권주영/);
+  expect((await cover.innerText()).match(/조현범/g)).toHaveLength(1);
+  expect((await cover.innerText()).match(/권주영/g)).toHaveLength(1);
+  await expect(photo).toHaveAttribute('src', wedding.coverPhoto);
+  await expect(photo).toHaveCSS('object-position', '38% 72%');
+  await expect(cover.locator('.invite-cover')).toHaveCSS('border-top-left-radius', /50%/);
+  await expect(details).toHaveText('2027년 02월 20일 토요일 낮 12시 30분');
+  await expect(venue).toContainText('HD현대글로벌R&D센터 아산홀');
+  await expect(page.locator('#location h2')).toHaveText('오시는 길');
+  await expect(page.locator('[data-section="verse"], [data-section="shuttle"]')).toHaveCount(0);
+  await expect(page.locator('main.invitation')).not.toContainText(wedding.verse);
+  await expect(page.locator('#location .invite-shuttle-direction')).toContainText(wedding.guestFeatures.shuttle.gyeongju);
+  await expect(page.locator('main.invitation')).not.toContainText(/BE OUR GUEST|WITH LOVE/i);
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const [width, height] of [[320, 568], [390, 844], [402, 829]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(venue).toBeInViewport({ ratio: 1 });
+    const boxes = await Promise.all([topDate, names, photo, details, venue].map(element => element.boundingBox()));
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
+    }
+    const imageBox = boxes[2]!;
+    expect(imageBox.x).toBeGreaterThan(0);
+    expect(imageBox.x + imageBox.width).toBeLessThan(width);
+    expect(imageBox.height).toBeGreaterThan(height * 0.52);
+    expect(imageBox.height).toBeGreaterThan(imageBox.width);
+    if (width === 402) {
+      expect(imageBox.width / width).toBeGreaterThan(0.85);
+      expect(imageBox.height / imageBox.width).toBeCloseTo(1.5, 1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
 test('real guest API calls deliver side-specific responses and show only a confirmed private receipt', async ({ page }) => {
   const requests = await mockServer(page);
   const dialog = await fillRsvp(page);
@@ -121,7 +180,7 @@ test('unconfigured shuttle routes are omitted from the invitation and RSVP choic
   wedding.guestFeatures.shuttle.gyeongju = '';
   const requests = await mockServer(page, { wedding });
   const dialog = await openRsvp(page);
-  await expect(page.locator('[data-section="shuttle"]')).toHaveCount(0);
+  await expect(page.locator('#location .invite-shuttle-direction')).toHaveCount(0);
   await expect(dialog.getByLabel('대절버스 이용 의사')).toHaveCount(0);
   await dialog.getByRole('button', { name: '신랑측', exact: true }).click();
   await dialog.getByRole('textbox', { name: '성함', exact: true }).fill('버스 없는 하객');

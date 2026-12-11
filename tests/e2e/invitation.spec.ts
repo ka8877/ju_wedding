@@ -6,8 +6,8 @@ import { naverSdkMock } from './naver-sdk-mock';
 test('mobile invitation shows the confirmed couple information and has no horizontal overflow', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'With you, always.' })).toBeVisible();
-  await expect(page.getByText('2027년 2월 20일 토요일 오후 12:30').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/조현범\s*·\s*권주영/);
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일 낮 12시 30분');
   await expect(page.getByText('HD현대글로벌R&D센터 아산홀').first()).toBeVisible();
   await expect(page.getByRole('img', { name: /웨딩 일러스트/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -87,13 +87,13 @@ test('drafts, photo upload, place selection, publication and account copy work e
   await page.getByRole('button', { name: '디자인', exact: true }).click();
   await page.locator('summary[aria-label="직접 세부 꾸미기"]').click();
   await page.getByRole('button', { name: /로지 모먼트/ }).click();
-  await page.getByLabel('축복의 말씀 표시').check();
+  await expect(page.getByLabel('축복의 말씀 표시')).toHaveCount(0);
   await page.getByRole('button', { name: '미리보기에 적용' }).click();
   await expect(page.locator('.editor-notice')).toContainText('이 기기의 미리보기에 반영했어요');
   await page.goto('/');
   await expect(page.locator('.invitation')).toHaveAttribute('data-theme', 'rose');
-  await expect(page.getByText('2027년 5월 22일 토요일 오후 2:30').first()).toBeVisible();
-  await expect(page.getByText('고린도전서 13:13')).toBeVisible();
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 05월 22일 토요일 오후 2시 30분');
+  await expect(page.getByText('고린도전서 13:13')).toHaveCount(0);
   await page.getByRole('button', { name: '캘린더에 저장', exact: true }).click();
   const calendarDialog = page.getByRole('dialog', { name: '캘린더에 저장' });
   await expect(calendarDialog).toBeVisible();
@@ -150,7 +150,7 @@ test('publishing from the bottom of the design editor gives visible feedback and
   expect(Math.abs(await page.evaluate(() => scrollY) - scrollBefore)).toBeLessThan(3);
   await page.goto('/');
   await expect(page.locator('.invitation')).toHaveAttribute('data-theme', 'sky');
-  await expect(page.getByText('우리의 소중한 날을 준비하고 있어요')).toBeVisible();
+  await expect(page.locator('.invite-hero-date')).toHaveText('예식 날짜는 추후 안내드릴게요.');
 });
 
 test('invalid input errors stay visible beside the publish button instead of hiding above the viewport', async ({ page }) => {

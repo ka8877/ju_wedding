@@ -5,12 +5,13 @@ test('couple can customize, undo, back up and restore their invitation without c
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('/#/admin');
   await page.getByRole('button', { name: '디자인', exact: true }).click();
+  await page.getByRole('button', { name: '테마 표지', exact: true }).click();
   await page.locator('summary[aria-label="직접 세부 꾸미기"]').click();
   await expect(page.getByRole('button', { name: /템플릿$/ })).toHaveCount(6);
   await page.getByRole('button', { name: '그레이스 채플 템플릿' }).click();
   const preview = page.locator('.editor-preview .invitation');
   await expect(preview).toHaveAttribute('data-template', 'chapel');
-  await expect(page.getByRole('checkbox', { name: '축복의 말씀 표시', exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '축복의 말씀 표시', exact: true })).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: '축복의 기도 표시', exact: true })).toBeChecked();
   await page.getByLabel('첫 화면 큰 제목').fill('주영과 현범,\n우리의 약속');
   await page.getByRole('button', { name: '에디토리얼 템플릿' }).click();
@@ -34,7 +35,7 @@ test('couple can customize, undo, back up and restore their invitation without c
   await expect(preview).toHaveAttribute('data-font-size', 'large');
   await expect(preview).toHaveAttribute('data-photo-shape', 'oval');
   const sections = await preview.locator('[data-section]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-section')));
-  expect(sections).toEqual(['invitation','verse','gallery','calendar','rsvp','snap','shuttle','blessing']);
+  expect(sections).toEqual(['invitation','gallery','calendar','rsvp','snap','blessing']);
   await expect(preview.locator('[data-section="gallery"] h2')).toHaveText('우리가 함께한 날들');
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   await expect(page.getByRole('dialog', { name: '청첩장 실시간 미리보기' })).toBeVisible();
@@ -50,9 +51,16 @@ test('couple can customize, undo, back up and restore their invitation without c
   expect(exported.wedding.design.template).toBe('editorial');
   expect(exported).not.toHaveProperty('key');
   await page.getByLabel('첫 화면 큰 제목').fill('바꾸기 전으로 돌아가기');
+  exported.wedding.showVerse = true;
+  exported.wedding.verse = '예전 백업에 저장된 말씀';
+  exported.wedding.design.sectionOrder.push('verse', 'shuttle');
   page.once('dialog', dialog => dialog.accept());
-  await page.getByLabel('청첩장 백업 파일 선택').setInputFiles(path);
+  await page.getByLabel('청첩장 백업 파일 선택').setInputFiles({
+    name: 'previous-invitation-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)),
+  });
   await expect(page.getByLabel('첫 화면 큰 제목')).toHaveValue('주영과 현범,\n우리의 약속');
+  await expect(preview).not.toContainText(exported.wedding.verse);
+  await expect(page.getByRole('checkbox', { name: '축복의 말씀 표시', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '실행 취소', exact: true }).click();
   await expect(page.getByLabel('첫 화면 큰 제목')).toHaveValue('바꾸기 전으로 돌아가기');
   await page.getByRole('button', { name: '다시 실행', exact: true }).click();
