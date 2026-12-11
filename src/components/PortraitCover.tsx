@@ -3,6 +3,8 @@ import { ceremonyTime, ceremonyWeekday } from '../lib/ceremony-date';
 import { isConfirmedVenue } from '../lib/venue-map';
 import type { WeddingData } from '../lib/types';
 
+const englishWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Asia/Seoul' });
+
 interface PortraitCoverProps {
   data: WeddingData;
   date: Date | null;
@@ -37,6 +39,10 @@ export default function PortraitCover({ data, date, imageUrl, imageAlt, objectPo
   const time = ceremonyTime(data.time);
 
   return <div className="invite-portrait-main" ref={cover}>
+    {date && <header className="invite-portrait-heading">
+      <time className="invite-cover-date" dateTime={data.date}>{year} / {month} / {day}</time>
+      <span className="invite-cover-weekday" lang="en">{englishWeekday.format(date).toUpperCase()}</span>
+    </header>}
     <div className="invite-portrait-media">
       <div className="invite-cover">
         <img className="invite-cover-image" src={imageUrl} alt={imageAlt} style={{ objectPosition }} fetchPriority="high" />

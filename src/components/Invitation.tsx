@@ -19,6 +19,7 @@ import { InvitationFontProvider } from './InvitationFont';
 import '../styles/cover-style.css';
 import VenueDirections from './VenueDirections';
 import PortraitCover from './PortraitCover';
+import { DirectionText } from './DirectionText';
 import { ceremonyDayTime } from '../lib/ceremony-date';
 import '../styles/invitation.css';
 import '../styles/invitation-refinements.css';
@@ -273,12 +274,12 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
           {directions.map(({ label, note, details }) => <div key={label}>
             <h4>{label}</h4>
             {details}
-            {Boolean(note.trim()) && <p className="invite-preserve">{note}</p>}
+            {Boolean(note.trim()) && <p className="invite-preserve"><DirectionText value={note} /></p>}
           </div>)}
           {(showShuttle || showShuttleSignup) && <div className="invite-shuttle-direction">
             <h4>{shuttle.title.trim() || '대절버스 이용 안내'}</h4>
             {showShuttleSignup && <div ref={setShuttleButtonHost} />}
-            {showShuttle && <p className="invite-preserve">{shuttle.gyeongju}</p>}
+            {showShuttle && <p className="invite-preserve"><DirectionText value={shuttle.gyeongju} /></p>}
           </div>}
         </div>}
       </section>),
