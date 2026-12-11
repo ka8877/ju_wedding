@@ -14,7 +14,7 @@ const data = () => {
   wedding.guestFeatures.music.enabled = false;
   wedding.guestFeatures.rsvp.groomMessage = '신랑측 안내입니다. 현범에게 함께할 마음을 전해 주세요.';
   wedding.guestFeatures.rsvp.brideMessage = '신부측 안내입니다. 주영에게 함께할 마음을 전해 주세요.';
-  wedding.guestFeatures.shuttle.daejeon = '대전역 오전 9시 출발';
+  Object.assign(wedding.guestFeatures.shuttle, { daejeon: '이전 청첩장에 남은 대전 안내' });
   wedding.guestFeatures.shuttle.gyeongju = '경주역 오전 8시 출발';
   return wedding;
 };
@@ -72,7 +72,7 @@ async function fillRsvp(page: Page) {
   await dialog.getByRole('textbox', { name: '성함', exact: true }).fill('김하객');
   await dialog.getByLabel('참석 인원 · 본인 포함').selectOption('2');
   await dialog.getByLabel('식사 여부', { exact: true }).selectOption('yes');
-  await dialog.getByLabel('대절버스 이용 의사').selectOption('daejeon');
+  await dialog.getByLabel('대절버스 이용 의사').selectOption('gyeongju');
   await dialog.getByRole('textbox', { name: /연락처/ }).fill('010-1234-5678');
   await dialog.getByRole('textbox', { name: /함께 오시는 분/ }).fill('친구 한 명과 함께 갑니다.');
   await dialog.getByRole('checkbox', { name: /응답 내용을 전달하는 데 동의/ }).check();
@@ -91,11 +91,11 @@ test('real guest API calls deliver side-specific responses and show only a confi
   await expect(receipt).toContainText('신부측');
   await expect(receipt).toContainText('본인 포함 2명');
   await expect(receipt).toContainText('식사 예정');
-  await expect(receipt).toContainText('대전');
+  await expect(receipt).toContainText('경주');
   if (process.env.CAPTURE_GUEST_UI) await page.screenshot({ path: '/tmp/ju-wedding-rsvp-receipt-mobile.png' });
   const submission = requests.find(request => request.path.endsWith('/rpc/submit_wedding_rsvp'));
   expect(submission?.method).toBe('POST');
-  expect(submission?.payload?.p_payload).toMatchObject({ side: 'bride', attending: true, name: '김하객', phone: '010-1234-5678', guests: 2, meal: 'yes', shuttle: 'daejeon', consent: true });
+  expect(submission?.payload?.p_payload).toMatchObject({ side: 'bride', attending: true, name: '김하객', phone: '010-1234-5678', guests: 2, meal: 'yes', shuttle: 'gyeongju', consent: true });
   expect(requests.some(request => request.path.endsWith('/wedding_rsvps'))).toBe(false);
   const stored = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
   expect(stored).not.toContain('김하객');
@@ -118,7 +118,6 @@ test('missing storage setup never accepts a fake RSVP or photograph', async ({ p
 
 test('unconfigured shuttle routes are omitted from the invitation and RSVP choices', async ({ page }) => {
   const wedding = data();
-  wedding.guestFeatures.shuttle.daejeon = '  ';
   wedding.guestFeatures.shuttle.gyeongju = '';
   const requests = await mockServer(page, { wedding });
   const dialog = await openRsvp(page);
@@ -135,12 +134,11 @@ test('unconfigured shuttle routes are omitted from the invitation and RSVP choic
 
 test('only published shuttle routes are offered and a removed route cannot remain in an open RSVP', async ({ page }) => {
   const wedding = data();
-  wedding.guestFeatures.shuttle.gyeongju = '';
   const requests = await mockServer(page, { wedding });
   const dialog = await openRsvp(page);
   const shuttle = dialog.getByLabel('대절버스 이용 의사');
-  await expect(shuttle.getByRole('option')).toHaveText(['이용하지 않아요', '대전 출발']);
-  await shuttle.selectOption('daejeon');
+  await expect(shuttle.getByRole('option')).toHaveText(['이용하지 않아요', '경주 출발']);
+  await shuttle.selectOption('gyeongju');
   await dialog.getByRole('button', { name: '신랑측', exact: true }).click();
   await dialog.getByRole('textbox', { name: '성함', exact: true }).fill('변경 안내 하객');
   await dialog.getByRole('checkbox', { name: /응답 내용을 전달하는 데 동의/ }).check();
@@ -414,4 +412,43 @@ test('administrators can select a Naver venue name and address inside the editor
   await expect(page.getByLabel('예식장 이름', { exact: true })).toHaveValue('정원이 있는 예식장');
   await expect(page.getByLabel('주소', { exact: true })).toHaveValue('경기 성남시 분당구 테스트로 12');
   await expect(page.getByLabel('홀 · 층', { exact: true })).toHaveValue('아산홀');
+});
+
+
+test('admin Kakao shares use the current published photo and exclude the draft while paused', async ({ page }) => {
+  const draft = data();
+  draft.groom.name = '비공개 이름';
+  draft.guestFeatures.sharing = { kakaoJavascriptKey: 'a'.repeat(32), thumbnailUrl: 'https://images.example.test/draft.jpg' };
+  const published = data();
+  published.guestFeatures.sharing.thumbnailUrl = 'https://images.example.test/published.jpg';
+  let paused = false;
+  await mockServer(page);
+  await mockAdminSession(page);
+  await page.route(`${project}/rest/v1/wedding_content?**`, route => route.fulfill({ json: { draft, guest_access_open: true, updated_at: timestamp } }));
+  await page.route(`${project}/rest/v1/rpc/get_published_wedding`, route => paused
+    ? route.fulfill({ status: 423, json: { code: 'PT423', message: 'invitation_paused' } })
+    : route.fulfill({ json: [{ data: published, updated_at: timestamp }] }));
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'Kakao', { value: { isInitialized: () => true, Share: { sendDefault: (payload: unknown) => sessionStorage.setItem('sdk', JSON.stringify(payload)) } } });
+    Object.defineProperty(navigator, 'share', { value: async (payload: unknown) => sessionStorage.setItem('native', JSON.stringify(payload)) });
+  });
+  await page.goto('/#/admin');
+  const send = page.getByRole('button', { name: '카카오톡으로 공유', exact: true });
+  await send.click();
+  const card = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('sdk') || '{}').content);
+  await expect.poll(card).toMatchObject({ imageUrl: published.guestFeatures.sharing.thumbnailUrl, title: `${published.groom.name} · ${published.bride.name}의 결혼식` });
+  published.guestFeatures.sharing.thumbnailUrl = 'https://images.example.test/replacement.jpg';
+  await send.click();
+  await expect.poll(card).toMatchObject({ imageUrl: published.guestFeatures.sharing.thumbnailUrl });
+  paused = true;
+  await page.evaluate(() => sessionStorage.removeItem('sdk'));
+  await send.click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('native') || '{}'))).toEqual({ title: '모바일 청첩장', url: 'https://hyunbum-juyoung.pages.dev/?v=preparing' });
+  expect(await card()).toBeUndefined();
+
+  paused = false;
+  draft.guestFeatures.sharing.kakaoJavascriptKey = '';
+  await page.reload();
+  await send.click();
+  await expect.poll(() => page.evaluate(() => new URL(JSON.parse(sessionStorage.getItem('native')!).url).searchParams.get('v'))).toBe(timestamp);
 });

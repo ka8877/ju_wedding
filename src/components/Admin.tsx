@@ -22,7 +22,7 @@ interface AdminProps {
   onPublish: (openGuestAccess?: boolean) => Promise<void>;
   onPause: () => Promise<void>;
   guestAccessOpen: boolean;
-  onUpload: (file: File) => Promise<string>;
+  onUpload: (file: File, purpose?: 'share-thumbnail') => Promise<string>;
   saving: boolean;
   publishing: boolean;
   mode: 'cloud' | 'local';
@@ -79,6 +79,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
   const [actionPending, setActionPending] = useState(false);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string; title?: string; action?: 'save' | 'publish' } | null>(null);
   const coverInput = useRef<HTMLInputElement>(null);
+  const thumbnailInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -145,12 +146,16 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
     } finally { setActionPending(false); }
   }
 
-  async function uploadPhotos(event: ChangeEvent<HTMLInputElement>, cover: boolean) {
+  function setThumbnail(thumbnailUrl: string) {
+    update('guestFeatures', { ...data.guestFeatures, sharing: { ...data.guestFeatures.sharing, thumbnailUrl } });
+  }
+
+  async function uploadPhotos(event: ChangeEvent<HTMLInputElement>, target: 'cover' | 'gallery' | 'share-thumbnail') {
     const files = Array.from(event.target.files || []);
     event.target.value = '';
     if (!files.length || busy) return;
     setMessage(null);
-    if (!cover && data.photos.length + files.length > 24) {
+    if (target === 'gallery' && data.photos.length + files.length > 24) {
       setMessage({ kind: 'error', text: '함께한 순간은 최대 24장까지 담을 수 있어요.' }); return;
     }
     setUploading(true);
@@ -158,7 +163,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
       const urls: string[] = [];
       const failedFiles: string[] = [];
       for (const file of files) {
-        try { urls.push(await onUpload(file)); }
+        try { urls.push(await onUpload(file, target === 'share-thumbnail' ? target : undefined)); }
         catch (error) {
           const reason = error instanceof Error ? error.message : '다시 시도해 주세요.';
           failedFiles.push(`${file.name} — ${reason}`);
@@ -171,7 +176,8 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
         setMessage({ kind: 'success', text: '사진을 추가했어요. 초안을 저장하고 공개 반영하면 청첩장에도 보여요.' });
       }
       if (!urls.length) return;
-      if (cover) update('coverPhoto', urls[0]);
+      if (target === 'share-thumbnail') setThumbnail(urls[0]);
+      else if (target === 'cover') update('coverPhoto', urls[0]);
       else update('photos', [...data.photos, ...urls.map((url, i) => ({ id: crypto.randomUUID(), url, alt: `함께한 순간 ${data.photos.length + i + 1}` }))]);
     } finally { setUploading(false); }
   }
@@ -206,7 +212,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
         <main className="editor-main" id="editor-main">
           <fieldset className="editor-content-fieldset" disabled={busy}>
           {tab === 'basic' && <div className="editor-panel"><SectionHeading eyebrow="01 / OUR STORY" title="우리의 이야기가 시작되는 곳" description="아직 정해지지 않은 내용은 비워 두어도 괜찮아요." /><PersonFields label="신랑" person={data.groom} onChange={person => update('groom', person)} /><PersonFields label="신부" person={data.bride} onChange={person => update('bride', person)} /><div className="editor-section"><h3>소중한 날</h3><div className="editor-field-grid"><Field label="예식 날짜"><input type="date" value={data.date} onChange={e => update('date', e.target.value)} /></Field><Field label="예식 시간" hint="한국 시간 기준으로 표시해요."><input type="time" value={data.time} onChange={e => update('time', e.target.value)} /></Field></div></div><div className="editor-section"><h3>초대의 말</h3><Field label="초대 문구" hint="줄바꿈도 청첩장에 그대로 담겨요."><textarea rows={7} value={data.invitation} onChange={e => update('invitation', e.target.value)} maxLength={2000} /></Field><Field label="마무리 인사"><textarea rows={3} value={data.closing} onChange={e => update('closing', e.target.value)} maxLength={1000} /></Field></div></div>}
-          {tab === 'photos' && <div className="editor-panel"><SectionHeading eyebrow="02 / OUR MOMENTS" title="우리, 가장 빛나는 순간" description="원본 사진을 선택하면 청첩장에 맞게 자동으로 크기를 줄여요." /><CoverStylePicker data={data} onChange={onChange} /><div className="editor-section editor-section-first"><div className="editor-inline-heading"><h3>첫 화면 사진</h3><span>JPG · PNG · WebP · AVIF</span></div><input ref={coverInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="첫 화면 사진 파일 선택" onChange={event => void uploadPhotos(event, true)} />{data.coverPhoto ? <CoverPhotoEditor photo={data.coverPhoto} design={data.design} onPosition={(photoPositionX, photoPosition) => update('design', { ...data.design, photoPositionX, photoPosition })} onReplace={() => coverInput.current?.click()} onRemove={() => update('coverPhoto', '')} /> : <button className="editor-upload-zone" onClick={() => coverInput.current?.click()}><span><ImagePlus size={30} strokeWidth={1.2} /></span><strong>첫 장에 담을 사진을 선택해 주세요</strong><small>세로 사진이 가장 예쁘게 어울려요</small><em>사진 선택하기 <Plus size={14} /></em></button>}<p className="editor-help">사진이 없어도 준비된 일러스트와 함께 청첩장이 예쁘게 보여요.</p></div><div className="editor-section"><div className="editor-inline-heading"><h3>함께한 순간 <span className="editor-count">{data.photos.length}/24</span></h3><button className="editor-text-button" onClick={() => galleryInput.current?.click()} disabled={data.photos.length >= 24}><Plus size={16} />사진 추가</button></div><input ref={galleryInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple aria-label="갤러리 사진 파일 선택" onChange={event => void uploadPhotos(event, false)} />{data.photos.length === 0 ? <button className="editor-gallery-empty" onClick={() => galleryInput.current?.click()}><Images size={26} strokeWidth={1.1} /><span>기억하고 싶은 순간들을 담아 주세요.</span><small>여러 장을 한 번에 선택할 수 있어요</small></button> : <div className="editor-photo-grid">{data.photos.map((photo, index) => <div className="editor-photo-card" key={photo.id}><img src={photo.url} alt={photo.alt} /><div className="editor-photo-controls"><span>{String(index + 1).padStart(2, '0')}</span><button aria-label={`${index + 1}번 사진 앞으로 이동`} disabled={index === 0} onClick={() => movePhoto(index, -1)}><ArrowUp size={15} /></button><button aria-label={`${index + 1}번 사진 뒤로 이동`} disabled={index === data.photos.length - 1} onClick={() => movePhoto(index, 1)}><ArrowDown size={15} /></button><button aria-label={`${index + 1}번 사진 삭제`} onClick={() => update('photos', data.photos.filter(item => item.id !== photo.id))}><Trash2 size={15} /></button></div><input aria-label={`${index + 1}번 사진 설명`} value={photo.alt} onChange={e => update('photos', data.photos.map(item => item.id === photo.id ? { ...item, alt: e.target.value } : item))} maxLength={120} /></div>)}</div>}</div></div>}
+          {tab === 'photos' && <div className="editor-panel"><SectionHeading eyebrow="02 / OUR MOMENTS" title="우리, 가장 빛나는 순간" description="원본 사진을 선택하면 청첩장에 맞게 자동으로 크기를 줄여요." /><CoverStylePicker data={data} onChange={onChange} /><div className="editor-section editor-section-first"><div className="editor-inline-heading"><h3>첫 화면 사진</h3><span>JPG · PNG · WebP · AVIF</span></div><input ref={coverInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="첫 화면 사진 파일 선택" onChange={event => void uploadPhotos(event, 'cover')} />{data.coverPhoto ? <CoverPhotoEditor photo={data.coverPhoto} design={data.design} onPosition={(photoPositionX, photoPosition) => update('design', { ...data.design, photoPositionX, photoPosition })} onReplace={() => coverInput.current?.click()} onRemove={() => update('coverPhoto', '')} /> : <button className="editor-upload-zone" onClick={() => coverInput.current?.click()}><span><ImagePlus size={30} strokeWidth={1.2} /></span><strong>첫 장에 담을 사진을 선택해 주세요</strong><small>세로 사진이 가장 예쁘게 어울려요</small><em>사진 선택하기 <Plus size={14} /></em></button>}<p className="editor-help">사진이 없어도 준비된 일러스트와 함께 청첩장이 예쁘게 보여요.</p></div><div className="editor-section"><div className="editor-inline-heading"><h3>함께한 순간 <span className="editor-count">{data.photos.length}/24</span></h3><button className="editor-text-button" onClick={() => galleryInput.current?.click()} disabled={data.photos.length >= 24}><Plus size={16} />사진 추가</button></div><input ref={galleryInput} className="editor-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple aria-label="갤러리 사진 파일 선택" onChange={event => void uploadPhotos(event, 'gallery')} />{data.photos.length === 0 ? <button className="editor-gallery-empty" onClick={() => galleryInput.current?.click()}><Images size={26} strokeWidth={1.1} /><span>기억하고 싶은 순간들을 담아 주세요.</span><small>여러 장을 한 번에 선택할 수 있어요</small></button> : <div className="editor-photo-grid">{data.photos.map((photo, index) => <div className="editor-photo-card" key={photo.id}><img src={photo.url} alt={photo.alt} /><div className="editor-photo-controls"><span>{String(index + 1).padStart(2, '0')}</span><button aria-label={`${index + 1}번 사진 앞으로 이동`} disabled={index === 0} onClick={() => movePhoto(index, -1)}><ArrowUp size={15} /></button><button aria-label={`${index + 1}번 사진 뒤로 이동`} disabled={index === data.photos.length - 1} onClick={() => movePhoto(index, 1)}><ArrowDown size={15} /></button><button aria-label={`${index + 1}번 사진 삭제`} onClick={() => update('photos', data.photos.filter(item => item.id !== photo.id))}><Trash2 size={15} /></button></div><input aria-label={`${index + 1}번 사진 설명`} value={photo.alt} onChange={e => update('photos', data.photos.map(item => item.id === photo.id ? { ...item, alt: e.target.value } : item))} maxLength={120} /></div>)}</div>}</div></div>}
           {tab === 'venue' && <div className="editor-panel"><SectionHeading eyebrow="03 / THE PLACE" title="우리의 시작을 함께할 곳" description="지도에서 예식장 위치를 확인하고, 네이버 지도로 길을 안내해요." />
             <VenueSearch venue={data.venue} onSelect={place => {
               updateVenue(place);
@@ -218,7 +224,20 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
           {tab === 'options' && <div className="editor-panel"><EventOptionsEditor data={data} onChange={onChange} /></div>}
           {tab === 'guests' && <GuestManagement />}
           </fieldset>
-          <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} variant="admin" localPreview={mode === 'local'} font={data.design.font} buttonShape={data.design.buttonShape} />
+          <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} variant="admin" shareRevision={guestAccessOpen ? lastSaved ?? undefined : 'preparing'} localPreview={mode === 'local'} font={data.design.font} buttonShape={data.design.buttonShape} kakaoJavascriptKey={data.guestFeatures.sharing.kakaoJavascriptKey}>
+            <details className="share-thumbnail-editor">
+              <summary>카카오톡 썸네일 설정</summary>
+              <fieldset disabled={busy}>
+                <img src={data.guestFeatures.sharing.thumbnailUrl || (data.design.coverStyle === 'auto' && data.coverPhoto) || `${import.meta.env.BASE_URL}invitation-share.png`} alt="카카오톡 공유 사진 미리보기" />
+                <p>{data.guestFeatures.sharing.thumbnailUrl ? '지정한 사진을 카카오톡 링크에 표시해요.' : data.design.coverStyle === 'auto' && data.coverPhoto ? '현재 표지 사진을 카카오톡 링크에 표시해요.' : '기본 청첩장 이미지를 카카오톡 링크에 표시해요.'} 공개 반영 후 적용돼요.</p>
+                <input ref={thumbnailInput} type="file" className="editor-file-input" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="카카오톡 썸네일 파일 선택" onChange={event => void uploadPhotos(event, 'share-thumbnail')} />
+                <div className="share-thumbnail-actions">
+                  <button type="button" className="editor-button editor-button-outline" onClick={() => thumbnailInput.current?.click()}><ImagePlus size={15} />{data.guestFeatures.sharing.thumbnailUrl ? '썸네일 사진 바꾸기' : '썸네일 사진 선택'}</button>
+                  {data.guestFeatures.sharing.thumbnailUrl && <button type="button" className="editor-text-button" onClick={() => setThumbnail('')}>자동 선택으로 복원</button>}
+                </div>
+              </fieldset>
+            </details>
+          </InvitationSharing>
           <div className="editor-bottom-navigation">{tab !== 'basic' ? <button className="editor-text-button" onClick={() => setTab(tabs[tabs.findIndex(item => item.id === tab) - 1].id)}><ArrowLeft size={15} />이전</button> : <span />}{tab !== tabs[tabs.length - 1].id && <button className="editor-text-button" onClick={() => setTab(tabs[tabs.findIndex(item => item.id === tab) + 1].id)}>다음 단계<ArrowRight size={15} /></button>}</div>
         </main>
         <aside ref={previewRef} role={showPreview ? 'dialog' : undefined} aria-modal={showPreview ? true : undefined} className={`editor-preview${showPreview ? ' editor-preview-open' : ''}`} aria-label="청첩장 실시간 미리보기"><div className="editor-preview-heading"><span><Smartphone size={16} />실시간 미리보기</span><button className="editor-preview-close" onClick={() => setShowPreview(false)} aria-label="미리보기 닫기"><X size={20} /></button></div><div className="editor-phone-frame"><div className="editor-phone-notch" /><div className="editor-phone-content">{preview}</div></div><p>수정한 내용이 바로 보여요.<br />하객에게 공개하려면 아래 버튼을 눌러 주세요.</p></aside>

@@ -7,7 +7,7 @@ const projectUrl = 'https://guest-test.supabase.co';
 const publicKey = 'sb_publishable_guestTest';
 const userId = '11111111-1111-4111-8111-111111111111';
 const serverTime = '2027-02-20T03:30:00.000Z';
-const input = (changes: Partial<RsvpInput> = {}): RsvpInput => ({ side: 'bride', attending: true, name: ' 하객 이름 ', phone: '010-1234-5678', guests: 2, meal: 'yes', shuttle: 'daejeon', message: ' 축하합니다. ', consent: true, ...changes });
+const input = (changes: Partial<RsvpInput> = {}): RsvpInput => ({ side: 'bride', attending: true, name: ' 하객 이름 ', phone: '010-1234-5678', guests: 2, meal: 'yes', shuttle: 'gyeongju', message: ' 축하합니다. ', consent: true, ...changes });
 let guest: GuestModule;
 let storage: StorageModule;
 let scenario: 'ready' | 'missing' | 'network' | 'malformed' | 'write-denied' | 'bad-receipt';
@@ -108,7 +108,7 @@ describe('RSVP validation and Excel-compatible export', () => {
     expect(calls).toEqual([]);
   });
   it('exports UTF-8 BOM, quoted multiline text, Korean labels and formula-safe cells', () => {
-    const record: RsvpRecord = { ...input({ name: ' =HYPERLINK("https://invalid.example")', message: '축하, 또 축하\n함께해요' }), id: 'receipt', createdAt: serverTime };
+    const record: RsvpRecord = { ...input({ name: ' =HYPERLINK("https://invalid.example")', message: '축하, 또 축하\n함께해요' }), shuttle: 'daejeon', id: 'receipt', createdAt: serverTime };
     const csv = guest.rsvpsToCsv([record]);
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain('"\' =HYPERLINK(""https://invalid.example"")"');

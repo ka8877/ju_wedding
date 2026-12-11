@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, LoaderCircle, MapPin, RefreshCw, TrainFront } from 'lucide-react';
 import type { Venue } from '../lib/types';
-import { getNaverVenueUrl, getVenueCoordinates, getVenueMapViewport, getVenueStation } from '../lib/venue-map';
+import { getNaverVenueUrl, getVenueCoordinates, getVenueStation } from '../lib/venue-map';
 import { naverMapClientId } from '../lib/integrations';
 import { geocodeNaverAddresses, loadNaverMaps, NaverMapError, onNaverMapAuthFailure } from '../lib/naver-maps';
 import type { MapInstance, MarkerInstance, NaverMaps } from '../lib/naver-maps';
@@ -21,6 +21,7 @@ function markerLabel(name: string, kind: 'venue' | 'station') {
 }
 
 export default function VenueMap({ venue, title, className = '' }: VenueMapProps) {
+  const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ key: string; status: MapStatus }>({ key: '', status: 'loading' });
@@ -51,11 +52,14 @@ export default function VenueMap({ venue, title, className = '' }: VenueMapProps
     let mapTimer: ReturnType<typeof setTimeout> | undefined;
     let stage = 'sdk';
     const element = canvas.current;
+    const container = frame.current;
+    let observer: ResizeObserver | undefined;
     const clearReadyListeners = () => {
       if (initListener !== undefined) { maps?.Event.removeListener(initListener); initListener = undefined; }
       if (idleListener !== undefined) { maps?.Event.removeListener(idleListener); idleListener = undefined; }
     };
     const destroy = () => {
+      observer?.disconnect();
       clearReadyListeners();
       markers.forEach(marker => marker.setMap(null)); markers.length = 0;
       if (map) { maps?.Event.clearInstanceListeners?.(map); map.destroy?.(); map = undefined; }
@@ -74,7 +78,7 @@ export default function VenueMap({ venue, title, className = '' }: VenueMapProps
     // Wait until the user pauses typing an address before looking it up.
     const debounce = window.setTimeout(() => {
       void loadNaverMaps(clientId).then(async sdk => {
-        if (cancelled || failed || !element) return;
+        if (cancelled || failed || !element || !container) return;
         maps = sdk;
         stage = 'geocoding';
         const pin = lat !== undefined && lng !== undefined ? { lat, lng } : (await geocodeNaverAddresses(sdk, clientId, address, 1))[0];
@@ -82,41 +86,53 @@ export default function VenueMap({ venue, title, className = '' }: VenueMapProps
         if (cancelled || failed) return;
         stage = 'map-initialization';
         const position = new sdk.LatLng(pin.lat, pin.lng);
-        const viewport = getVenueMapViewport(venue, station ? 'area' : 'venue', pin)!;
-        map = new sdk.Map(element, {
-          center: new sdk.LatLng(viewport.center.lat, viewport.center.lng), zoom: viewport.zoom, zoomControl: true, mapDataControl: true,
-          logoControl: true, scaleControl: true, scrollWheel: false,
-          ...(sdk.Position ? { zoomControlOptions: { position: sdk.Position.TOP_RIGHT } } : {}),
-        });
-        const ready = () => {
-          if (cancelled || failed || initialized) return;
-          initialized = true;
-          clearTimeout(mapTimer); clearReadyListeners();
-          setState({ key: requestKey, status: 'ready' });
+        const createMap = () => {
+          map = new sdk.Map(element, {
+            center: position, zoom: 17, zoomControl: true, mapDataControl: true,
+            logoControl: true, scaleControl: true, scrollWheel: false,
+            ...(sdk.Position ? { zoomControlOptions: { position: sdk.Position.TOP_RIGHT } } : {}),
+          });
+          const ready = () => {
+            if (cancelled || failed || initialized) return;
+            initialized = true;
+            clearTimeout(mapTimer); clearReadyListeners();
+            setState({ key: requestKey, status: 'ready' });
+          };
+          mapTimer = setTimeout(() => fail(new NaverMapError('map-initialization-timeout', 'Naver Maps did not report map initialization')), 8_000);
+          initListener = sdk.Event.once(map, 'init', ready);
+          idleListener = sdk.Event.once(map, 'idle', ready);
+          const addMarker = (name: string, label: string, point: unknown, kind: 'venue' | 'station') => {
+            markers.push(new sdk.Marker({
+              map, position: point, title: name, zIndex: kind === 'venue' ? 20 : 10,
+              icon: { content: markerLabel(label, kind), ...(sdk.Point ? { anchor: new sdk.Point(0, 0) } : {}) },
+            }));
+          };
+          addMarker(venueName, station ? '예식장' : venueName, position, 'venue');
+          if (station) addMarker(station.name, station.name, new sdk.LatLng(station.lat, station.lng), 'station');
+          if (map.isReady) ready();
         };
-        mapTimer = setTimeout(() => fail(new NaverMapError('map-initialization-timeout', 'Naver Maps did not report map initialization')), 8_000);
-        // Raster maps emit init without an initial idle event. Register before
-        // fitBounds, which can emit idle synchronously, and also handle an SDK
-        // map that completed initialization during its constructor.
-        initListener = sdk.Event.once(map, 'init', ready);
-        idleListener = sdk.Event.once(map, 'idle', ready);
-        const addMarker = (name: string, label: string, point: unknown, kind: 'venue' | 'station') => {
-          markers.push(new sdk.Marker({
-            map, position: point, title: name, zIndex: kind === 'venue' ? 20 : 10,
-            icon: { content: markerLabel(label, kind), ...(sdk.Point ? { anchor: new sdk.Point(0, 0) } : {}) },
-          }));
+
+        // Mobile editor previews can mount hidden, reopen, or change size on rotation.
+        // Size the SDK from the square frame rather than from its own canvas.
+        let lastWidth = 0, lastHeight = 0;
+        const syncViewport = () => {
+          if (failed || cancelled) return;
+          const width = container.clientWidth, height = container.clientHeight;
+          if (width === lastWidth && height === lastHeight) return;
+          lastWidth = width; lastHeight = height;
+          if (!width || !height) return;
+          try {
+            if (map) {
+              map.setSize(new sdk.Size(width, height));
+              map.setCenter(position);
+            } else {
+              createMap();
+            }
+          } catch (error) { fail(error); }
         };
-        addMarker(venueName, station ? '예식장' : venueName, position, 'venue');
-        if (station) {
-          addMarker(station.name, station.name, new sdk.LatLng(station.lat, station.lng), 'station');
-          if (sdk.LatLngBounds && map.fitBounds) {
-            map.fitBounds(new sdk.LatLngBounds(
-              new sdk.LatLng(Math.min(pin.lat, station.lat), Math.min(pin.lng, station.lng)),
-              new sdk.LatLng(Math.max(pin.lat, station.lat), Math.max(pin.lng, station.lng)),
-            ), { top: 65, right: 45, bottom: 65, left: 45 });
-          }
-        }
-        if (map.isReady) ready();
+        observer = new ResizeObserver(syncViewport);
+        observer.observe(container);
+        syncViewport();
       }).catch(fail);
     }, lat !== undefined && lng !== undefined ? 0 : 600);
     return () => {
@@ -133,7 +149,7 @@ export default function VenueMap({ venue, title, className = '' }: VenueMapProps
         <a href={getNaverVenueUrl(venue)} target="_blank" rel="noreferrer">네이버 지도에서 보기<ArrowUpRight size={13} /></a>
       </div>
     </div>}
-    {configured && <div className={`venue-map-frame${naverReady ? ' is-ready' : ' is-pending'}`} aria-hidden={!naverReady}>
+    {configured && <div ref={frame} className={`venue-map-frame${naverReady ? ' is-ready' : ' is-pending'}`} aria-hidden={!naverReady}>
       <div className={`venue-map-naver${naverReady ? ' is-ready' : ''}`} ref={canvas} role="region" aria-label={`${mapTitle} · 네이버 지도`} aria-hidden={!naverReady} />
     </div>}
     {station && <div className="venue-map-station">

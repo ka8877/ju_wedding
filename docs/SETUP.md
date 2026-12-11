@@ -18,7 +18,7 @@
 
 ### 2. 저장소와 주영님 계정 준비
 
-1. [이 프로젝트의 SQL Editor](https://supabase.com/dashboard/project/fasdkmqdgukptnuvofwp/sql/new)에서 [001_wedding.sql](../supabase/migrations/001_wedding.sql), [002_guest_features.sql](../supabase/migrations/002_guest_features.sql), [하객 공개 설정 SQL](../supabase/migrations/20261126141821_guest_invitation_visibility.sql)을 순서대로 실행합니다. 사이트 연결 안내의 **초기 설정 SQL 복사**는 세 파일을 함께 복사합니다. 재실행해도 기존 청첩장과 관리자 등록은 유지됩니다.
+1. [이 프로젝트의 SQL Editor](https://supabase.com/dashboard/project/fasdkmqdgukptnuvofwp/sql/new)에서 [001_wedding.sql](../supabase/migrations/001_wedding.sql), [002_guest_features.sql](../supabase/migrations/002_guest_features.sql), [하객 공개 설정 SQL](../supabase/migrations/20261126141821_guest_invitation_visibility.sql), [대절버스 노선 설정 SQL](../supabase/migrations/20261211043811_retire_daejeon_shuttle.sql)을 순서대로 실행합니다. 사이트 연결 안내의 **초기 설정 SQL 복사**는 네 파일을 함께 복사합니다. 재실행해도 기존 청첩장과 관리자 등록은 유지됩니다.
 2. [이 프로젝트의 사용자 관리](https://supabase.com/dashboard/project/fasdkmqdgukptnuvofwp/auth/users)에서 **Add user → Create new user**를 선택하고 주영님이 사용할 이메일과 비밀번호로 사용자를 만듭니다. **Auto Confirm User**를 켭니다. 비밀번호는 채팅이나 저장소에 적지 않습니다.
 3. SQL Editor에서 실제 이메일을 넣어 관리자 자격을 등록합니다.
 
@@ -67,7 +67,7 @@ npm run check:connection
 
 QR과 공유 링크의 운영 주소는 `https://hyunbum-juyoung.pages.dev/`입니다. 로컬 미리보기는 `VITE_PUBLIC_SITE_URL`을 사용하고, 변수를 생략해도 코드의 기본값인 같은 Cloudflare 주소를 사용합니다. 관리자 주소·로그인 정보·저장하지 않은 초안은 QR에 포함되지 않습니다. 이전 GitHub Pages 주소를 담은 QR은 현재 운영 주소용으로 다시 생성해 교체하세요. 공유하기 전에 **공개 청첩장에 반영**하고 다른 휴대폰에서 확인해 주세요.
 
-메시지에 링크를 붙였을 때 표시되는 미리보기 이미지는 이름을 담은 기본 이미지입니다. 관리자 화면에서 고른 사진·디자인에 따라 자동 변경되지는 않습니다.
+관리자 화면의 **소중한 분께 전해요 → 카카오톡 썸네일 설정**에서 공유할 사진을 고릅니다. 하객에게 공개한 뒤 이 사진이 카카오톡 공유 카드와 링크 미리보기에 표시됩니다. 자동 선택은 현재 사진 표지, 기본 청첩장 이미지 순서로 적용되며, 준비 중에는 기본 이미지가 표시됩니다.
 
 ## 지도와 카카오톡 공유 개발자 설정
 
@@ -89,7 +89,7 @@ QR과 공유 링크의 운영 주소는 `https://hyunbum-juyoung.pages.dev/`입�
 
 무료량은 대표 계정의 모든 앱 사용량을 합산해 적용합니다. 다른 앱을 추가하거나 대표 계정을 변경할 때는 무료 적용과 한도를 다시 확인합니다. 이 설정은 Maps API의 사용 한도이며 계정 전체의 결제를 차단하는 기능은 아닙니다. [공식 무료 이용 안내](https://www.ncloud.com/support/faq/all/2828)
 
-본문에는 네이버 지도만 표시하며, Google·카카오는 보조 메뉴에서 새 탭으로 엽니다. 키 미설정·인증·네트워크 오류 시에는 작은 안내와 네이버 외부 링크만 표시하며, 다른 지도로 자동 대체하지 않습니다. 실제 키와 운영 도메인의 인증을 확인해야 본문 지도 활성화가 완료됩니다. HD현대글로벌R&D센터의 확인된 좌표는 위도 `37.3768838`, 경도 `127.1043929`입니다. 기존 문서의 좌표가 비어 있어도 같은 장소와 주소라면 이 위치를 사용합니다.
+본문에는 네이버 지도를 표시합니다. 아래의 네이버지도·티맵·카카오맵 버튼은 저장된 예식장 좌표를 각 앱으로 전달하고, 좌표가 없으면 장소를 검색합니다. 키 미설정·인증·네트워크 오류 시에는 작은 안내와 네이버 외부 링크만 표시하며, 다른 지도로 자동 대체하지 않습니다. 실제 키와 운영 도메인의 인증을 확인해야 본문 지도 활성화가 완료됩니다. HD현대글로벌R&D센터의 확인된 좌표는 위도 `37.3768838`, 경도 `127.1043929`입니다. 기존 문서의 좌표가 비어 있어도 같은 장소와 주소라면 이 위치를 사용합니다.
 
 관리자 화면의 **장소 검색**에는 [NAVER API HUB 지역 검색](https://guide.ncloud-docs.com/docs/apihub-application) 연결이 필요합니다. **Application Services → NAVER API HUB → Application**에서 **NAVER 검색 → 지역**을 선택해 앱을 등록합니다. Cloudflare Pages `hyunbum-juyoung`의 **Settings → Variables and Secrets → Production**에서 발급된 Client ID와 Client Secret을 각각 `NAVER_SEARCH_CLIENT_ID`, `NAVER_SEARCH_CLIENT_SECRET`이라는 **Secret**으로 추가하고 운영 배포를 다시 실행합니다. 검색 키는 Pages Function에서 읽으며, 함수는 기존 Supabase 관리자 권한을 확인한 뒤 네이버를 호출합니다.
 
@@ -190,7 +190,7 @@ npm run check:connection
 
 기존 저장 내용과 백업에는 새 항목의 기본값을 보완해서 읽습니다. 코드를 배포하는 과정에서 초안이나 공개 내용을 다시 저장하지 않습니다. 새 선택은 기존의 초안 저장·미리보기·공개 반영 흐름으로 저장합니다.
 
-참석 응답에서는 실제 안내가 등록된 대절버스 노선만 신청할 수 있습니다. 안내가 모두 비어 있으면 버스 질문을 숨기며, 작성 중 없어진 노선은 새 응답에 포함하지 않습니다. 이미 접수된 응답은 변경하지 않습니다.
+경주 대절버스 안내를 입력하면 하객이 참석 응답에서 경주 출발을 선택할 수 있습니다. 안내를 비우거나 끄면 버스 질문이 사라집니다. 이미 접수된 응답은 변경하지 않습니다.
 
 ## 입장 효과와 미리보기
 

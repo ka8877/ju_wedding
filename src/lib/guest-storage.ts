@@ -50,7 +50,7 @@ export function validateRsvpInput(input: RsvpInput): RsvpInput {
   if (phone && (phone.length > 30 || !/^[0-9+() -]+$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g, '')))) throw new Error('연락처는 숫자와 +, -, 괄호로 입력해 주세요.');
   if (input.consent !== true) throw new Error('응답 전달을 위한 개인정보 수집 안내에 동의해 주세요.');
   if (!Number.isInteger(input.guests) || (input.attending && (input.guests < 1 || input.guests > 10))) throw new Error('본인을 포함한 참석 인원을 1~10명으로 선택해 주세요.');
-  if (!['yes', 'no', 'undecided'].includes(input.meal) || !['none', 'daejeon', 'gyeongju'].includes(input.shuttle)) throw new Error('식사와 대절버스 이용 여부를 확인해 주세요.');
+  if (!['yes', 'no', 'undecided'].includes(input.meal) || !['none', 'gyeongju'].includes(input.shuttle)) throw new Error('식사와 대절버스 이용 여부를 확인해 주세요.');
   if (typeof input.message !== 'string' || input.message.trim().length > 1000) throw new Error('전하실 말은 1,000자 이내로 입력해 주세요.');
   return { ...input, name: input.name.trim(), phone, message: input.message.trim(), guests: input.attending ? input.guests : 0,
     meal: input.attending ? input.meal : 'no', shuttle: input.attending ? input.shuttle : 'none' };

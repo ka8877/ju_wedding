@@ -33,7 +33,7 @@ test('family, transport and guest feature choices survive saving and reloading',
   await page.getByLabel('참석 확인 안내 문구', { exact: true }).fill('예식 전에 연락드릴게요.');
   await page.getByLabel('현장 스냅 여는 날짜', { exact: true }).fill('2027-02-21');
   await page.getByLabel('현장 스냅 안내 문구', { exact: true }).fill('그날의 소중한 순간을 보내 주세요.');
-  await page.getByLabel('대전 대절버스 안내', { exact: true }).fill('대전 하객 안내를 준비했어요.');
+  await expect(page.getByLabel('대전 대절버스 안내', { exact: true })).toHaveCount(0);
   await page.getByLabel('경주 대절버스 안내', { exact: true }).fill('경주 하객 안내를 준비했어요.');
   await expect(page.getByLabel(/카카오 JavaScript 키/)).toHaveCount(0);
   await page.getByRole('button', { name: '초안 저장', exact: true }).click();
@@ -49,7 +49,7 @@ test('family, transport and guest feature choices survive saving and reloading',
   await expect(page.getByLabel('신랑측 참석 안내', { exact: true })).toHaveValue('신랑측 하객분들께 드리는 안내입니다.');
   await expect(page.getByLabel('신부측 참석 안내', { exact: true })).toHaveValue('신부측 하객분들께 드리는 안내입니다.');
   await expect(page.getByLabel('현장 스냅 여는 날짜', { exact: true })).toHaveValue('2027-02-21');
-  await expect(page.getByLabel('대전 대절버스 안내', { exact: true })).toHaveValue('대전 하객 안내를 준비했어요.');
+  await expect(page.getByLabel('경주 대절버스 안내', { exact: true })).toHaveValue('경주 하객 안내를 준비했어요.');
   await expect(page.getByLabel(/카카오 JavaScript 키/)).toHaveCount(0);
   await page.getByRole('button', { name: '기본 정보', exact: true }).click();
   await expect(page.getByLabel('신랑 가족 소개 이름', { exact: true })).toHaveValue('현범이');

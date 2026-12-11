@@ -41,3 +41,11 @@
 .wedding-share-button--kakao:hover, .invitation .wedding-share-button--kakao:hover { background: #f5dc00; }
 @media (max-width: 650px) { .wedding-sharing--admin { padding: 20px; margin-top: 17px; } .wedding-share-card-heading h2 { font-size: 14px; } }
 @media (max-width: 360px) { .wedding-share-dialog-content { padding: 40px 17px 22px; } .wedding-share-dialog-actions .wedding-share-button { font-size: 10px; padding: 11px 7px; } }
+
+.share-thumbnail-editor { margin-top: 14px; border-top: 1px solid #dce3d5; }
+.share-thumbnail-editor summary { padding: 14px 0 8px; cursor: pointer; color: #4f6141; font-size: 13px; }
+.share-thumbnail-editor fieldset { margin: 0; padding: 6px 0 0; border: 0; min-width: 0; }
+.share-thumbnail-editor img { display: block; width: min(100%, 260px); aspect-ratio: 1.91; object-fit: contain; border-radius: 5px; background: #e9ecdf; }
+.share-thumbnail-editor p { margin: 9px 0; color: #637258; font-size: 12px; line-height: 1.7; }
+.share-thumbnail-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.share-thumbnail-actions button { min-height: 44px; }

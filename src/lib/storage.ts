@@ -130,7 +130,7 @@ export function photoFileError(file: File): string | undefined {
   if (file.size === 0) return '비어 있는 사진입니다. 다른 사진을 선택해 주세요.';
 }
 
-export async function preparePhoto(file: File, maxUploadBytes = 8 * 1024 * 1024): Promise<Blob> {
+export async function preparePhoto(file: File, maxUploadBytes = 8 * 1024 * 1024, format: 'image/webp' | 'image/jpeg' = 'image/webp'): Promise<Blob> {
   const fileError = photoFileError(file);
   if (fileError) throw new Error(fileError);
   const image = new Image();
@@ -150,9 +150,13 @@ export async function preparePhoto(file: File, maxUploadBytes = 8 * 1024 * 1024)
       const scale = targetSide / longestSide;
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      if (format === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       const photo = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(blob => blob?.size ? resolve(blob) : reject(new Error('사진을 변환하지 못했습니다.')), 'image/webp', 0.86);
+        canvas.toBlob(blob => blob?.size ? resolve(blob) : reject(new Error('사진을 변환하지 못했습니다.')), format, 0.86);
       });
       if (photo.size <= maxUploadBytes) return photo;
       // Encoders can fall back to PNG. Reduce the pixel count to fit the actual encoded size.
@@ -165,15 +169,17 @@ export async function preparePhoto(file: File, maxUploadBytes = 8 * 1024 * 1024)
     canvas.width = canvas.height = 0;
   }
 }
-export async function uploadPhoto(file: File): Promise<string> {
-  const photo = await preparePhoto(file);
+export async function uploadPhoto(file: File, purpose?: 'share-thumbnail'): Promise<string> {
+  const photo = purpose === 'share-thumbnail'
+    ? await preparePhoto(file, 2 * 1024 * 1024, 'image/jpeg')
+    : await preparePhoto(file);
   if (!supabase) return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error('사진을 읽지 못했습니다.'));
     reader.readAsDataURL(photo);
   });
-  const extension = photo.type === 'image/webp' ? 'webp' : 'png';
+  const extension = photo.type === 'image/jpeg' ? 'jpg' : photo.type === 'image/webp' ? 'webp' : 'png';
   const path = `main/${crypto.randomUUID()}.${extension}`;
   const { error } = await supabase.storage.from('wedding-photos').upload(path, photo, { contentType: photo.type, cacheControl: '31536000', upsert: false });
   if (error) throw new Error('사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.');

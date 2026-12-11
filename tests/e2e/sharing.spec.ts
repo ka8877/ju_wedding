@@ -27,6 +27,7 @@ async function configureKakao(page: Page) {
     const { publishWedding } = await import(storagePath);
     const data = structuredClone(defaultWedding);
     data.guestFeatures.sharing.kakaoJavascriptKey = 'a'.repeat(32);
+    data.guestFeatures.sharing.thumbnailUrl = 'https://images.example.test/chosen-photo.jpg';
     await publishWedding(data);
   });
   await page.reload();
@@ -124,6 +125,7 @@ test('configured Kakao sharing offers one direct share action beside the QR', as
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('wedding-test-kakao-share'))).not.toBeNull();
   const payload = JSON.parse((await page.evaluate(() => sessionStorage.getItem('wedding-test-kakao-share')))!);
   expect(payload.content.link).toEqual({ mobileWebUrl: publicUrl, webUrl: publicUrl });
+  expect(payload.content.imageUrl).toBe('https://images.example.test/chosen-photo.jpg');
   expect(await page.evaluate(() => sessionStorage.getItem('wedding-test-kakao-key'))).toBe('a'.repeat(32));
   expect(await page.evaluate(() => sessionStorage.getItem('wedding-test-native-share'))).toBeNull();
 });
@@ -189,4 +191,24 @@ test('the canonical and longer invitation URLs remain scannable at a small size'
     }, url);
     expect(scanPng(raster)).toBe(url);
   }
+});
+
+test('a separate Kakao thumbnail can be uploaded, saved and restored without changing the cover', async ({ page }) => {
+  await page.goto('/#/admin');
+  const toggle = page.getByText('카카오톡 썸네일 설정', { exact: true });
+  await toggle.click();
+  const image = page.getByRole('img', { name: '카카오톡 공유 사진 미리보기' });
+  await expect(image).toHaveAttribute('src', /invitation-share\.png$/);
+  await page.getByLabel('카카오톡 썸네일 파일 선택').setInputFiles({
+    name: 'thumbnail.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWP4+vrOfwAJUQO8AaEsBQAAAABJRU5ErkJggg==', 'base64'),
+  });
+  await expect(image).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  await page.getByRole('button', { name: '초안 저장', exact: true }).click();
+  await expect(page.getByText('초안을 저장했어요', { exact: true })).toBeVisible();
+  await page.reload();
+  await toggle.click();
+  await expect(image).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  await page.getByRole('button', { name: '자동 선택으로 복원', exact: true }).click();
+  await expect(image).toHaveAttribute('src', /invitation-share\.png$/);
 });

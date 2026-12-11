@@ -31,7 +31,7 @@ test('one palette background runs behind every invitation section and the page f
   data.design.showBlessing = true;
   data.photos = [{ id: 'moment', alt: '웨딩 사진', url: image }];
   data.accounts = [{ id: 'account', side: 'groom', bank: '테스트 은행', holder: '신랑', number: '000-000' }];
-  data.guestFeatures.shuttle.daejeon = '대전 출발';
+  data.guestFeatures.shuttle.gyeongju = '경주 출발';
   data.guestFeatures.opening.enabled = false;
 
   for (const variant of [
