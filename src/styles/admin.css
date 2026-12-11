@@ -78,7 +78,7 @@
 }
 .editor-direction-text { display: grid; justify-items: start; gap: 6px; }
 .editor-direction-text textarea { width: 100%; }
-.admin-app .editor-direction-bold {
+.admin-app .editor-direction-action {
   min-height: 36px;
   padding: 4px 12px;
   border: 1px solid #d9dfd0;
@@ -87,3 +87,6 @@
   color: var(--editor-green);
   font-size: 13px;
 }
+
+.editor-direction-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.editor-direction-text textarea { tab-size: 4; }

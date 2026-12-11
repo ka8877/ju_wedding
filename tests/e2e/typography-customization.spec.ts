@@ -8,7 +8,7 @@ test.setTimeout(60_000);
 
 const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWP4+vrOfwAJUQO8AaEsBQAAAABJRU5ErkJggg==';
 const typefaces: Record<FontId, string> = {
-  'gowun-crimson': 'Crimson Pro',
+  'gowun-dodum': 'Gowun Dodum', 'gowun-crimson': 'Crimson Pro',
   serif: 'Noto Serif KR', sans: 'Noto Sans KR', romantic: 'Gowun Batang',
   myeongjo: 'Nanum Myeongjo', handwriting: 'Nanum Pen Script', 'clear-handwriting': 'Gaegu',
 };

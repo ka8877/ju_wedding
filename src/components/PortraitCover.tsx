@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ceremonyTime, ceremonyWeekday } from '../lib/ceremony-date';
+import { ceremonyDayTime, ceremonyTime } from '../lib/ceremony-date';
 import { isConfirmedVenue } from '../lib/venue-map';
 import type { WeddingData } from '../lib/types';
 
@@ -53,11 +53,9 @@ export default function PortraitCover({ data, date, imageUrl, imageAlt, objectPo
         <span>{data.groom.name || '신랑'}</span><span className="invite-portrait-dot" aria-hidden="true">·</span><span>{data.bride.name || '신부'}</span>
       </h1>
       <p className="invite-hero-date">{date
-        ? <time dateTime={data.date}>{year}년 {month}월 {day}일 {ceremonyWeekday(date)}</time>
+        ? <time dateTime={time ? `${data.date}T${data.time}:00+09:00` : data.date}>{year}년 {Number(month)}월 {Number(day)}일 {ceremonyDayTime(date, data.time)}</time>
         : '예식 날짜는 추후 안내드릴게요.'}</p>
-      {date && <p className="invite-hero-time">{time
-        ? <time dateTime={`${data.date}T${data.time}:00+09:00`}>{time}</time>
-        : '예식 시간은 추후 안내드릴게요.'}</p>}
+      {date && !time && <p>예식 시간은 추후 안내드릴게요.</p>}
       {place && <p className="invite-hero-venue">{place}</p>}
     </div>
   </div>;

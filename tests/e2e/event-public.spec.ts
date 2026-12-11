@@ -37,8 +37,7 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
     { id: 'bride-account', side: 'bride', bank: '테스트은행', number: '333-444', holder: '권주영' },
   ];
   await publishFixture(page, data);
-  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일');
-  await expect(page.locator('.invite-hero-time')).toHaveText('낮 12시 30분');
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 2월 20일 토요일 낮 12시 30분');
   await expect(page.locator('.invite-portrait-heading')).toHaveText(/2027 \/ 02 \/ 20\s*SATURDAY/);
   await expect(page.locator('.invite-portrait-details .invite-korean-names')).toHaveCSS('font-weight', '700');
   await expect(page.locator('.invite-hero-venue')).toContainText('HD현대그룹 글로벌 R&D센터 아산홀');
@@ -109,30 +108,29 @@ async function albumWithMixedShapes(page: Page, count: number) {
   return Array.from({ length: count }, (_, i) => ({ id: `photo-${i}`, alt: `테스트 사진 ${i + 1}`, url: urls[i % urls.length] }));
 }
 
-test('the collage starts with nine equal tiles and expands without losing album order', async ({ page }) => {
+test('the collage shows three square tiles, then two larger squares and preserves album order', async ({ page }) => {
   const data = structuredClone(defaultWedding);
   data.design.galleryLayout = 'mosaic';
   data.guestFeatures.gallery.collapsedRows = 3;
   data.photos = await albumWithMixedShapes(page, 16);
   await publishFixture(page, data);
   const photos = page.locator('.invite-gallery-item');
-  await expect(photos).toHaveCount(9);
+  await expect(photos).toHaveCount(8);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const tiles = await photos.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
-    for (const [i, tile] of tiles.entries()) {
-      expect(Math.abs(tile.width - tile.height)).toBeLessThan(1);
-      expect(Math.abs(tile.width - tiles[0].width)).toBeLessThan(1);
-      expect(tile.y).toBe(tiles[Math.floor(i / 3) * 3].y);
-      expect(tile.x).toBe(tiles[i % 3].x);
-      if (i % 3) expect(tile.x).toBeGreaterThan(tiles[i - 1].x);
-      if (i >= 3) expect(tile.y).toBeGreaterThan(tiles[i - 3].y);
+    expect(tiles.every(tile => Math.abs(tile.width - tile.height) < 1)).toBe(true);
+    for (const row of [tiles.slice(0, 3), tiles.slice(3, 5), tiles.slice(5, 8)]) {
+      expect(row.every(tile => Math.abs(tile.y - row[0].y) < 1 && Math.abs(tile.width - row[0].width) < 1)).toBe(true);
     }
+    expect(tiles[3].width).toBeGreaterThan(tiles[0].width);
+    expect(tiles[3].y).toBeGreaterThan(tiles[0].y);
+    expect(tiles[5].y).toBeGreaterThan(tiles[3].y);
   }
-  const expand = page.getByRole('button', { name: '사진 더보기 (7장)', exact: true });
+  const expand = page.getByRole('button', { name: '사진 더보기 (8장)', exact: true });
   await expand.click();
   await expect(photos).toHaveCount(16);
-  expect((await photos.last().boundingBox())!.x).toBe((await photos.first().boundingBox())!.x);
+  expect((await photos.nth(14).boundingBox())!.x).toBe((await photos.first().boundingBox())!.x);
   await photos.nth(9).click();
   const lightbox = page.getByRole('dialog', { name: '웨딩 사진 크게 보기' });
   await expect(lightbox).toContainText('10 / 16');
@@ -157,11 +155,11 @@ test('the collage starts with nine equal tiles and expands without losing album 
   await page.keyboard.press('Escape');
   await expect(photos.nth(9)).toBeFocused();
   await page.getByRole('button', { name: '갤러리 접기', exact: true }).click();
-  await expect(photos).toHaveCount(9);
+  await expect(photos).toHaveCount(8);
   await expect(expand).toBeVisible();
-  await photos.nth(8).click();
+  await photos.nth(7).click();
   await page.keyboard.press('ArrowRight');
-  await expect(lightbox).toContainText('10 / 16');
+  await expect(lightbox).toContainText('9 / 16');
 });
 
 test('the single-row gallery lets guests scroll through every evenly sized photo on mobile', async ({ page }) => {
