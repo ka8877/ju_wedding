@@ -12,8 +12,8 @@ export const defaultGuestFeatures: WeddingGuestFeatures = {
     note: '결혼식 일주일 전까지 확인 연락드리겠습니다.',
   },
   snap: { enabled: true, title: '함께 담은 오늘의 순간', openDate: '2027-02-20', message: '두 사람의 소중한 날을 여러분의 시선으로 담아 주세요. 예식 당일부터 사진을 올릴 수 있어요.' },
-  shuttle: { enabled: true, title: '대절버스 이용 안내', daejeon: '', gyeongju: '' },
-  sharing: { kakaoJavascriptKey: '' },
+  shuttle: { enabled: true, title: '대절버스 이용 안내', gyeongju: '' },
+  sharing: { kakaoJavascriptKey: '', thumbnailUrl: '' },
 };
 
 export const defaultWedding: WeddingData = {

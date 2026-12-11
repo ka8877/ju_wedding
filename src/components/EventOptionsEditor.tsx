@@ -74,10 +74,9 @@ export default function EventOptionsEditor({ data, onChange }: Props) {
       <p className="event-option-note">받은 사진은 하객 응답 메뉴에서 두 분만 확인해요. 공개 갤러리에 자동으로 올라가지 않습니다.</p>
     </Card>
 
-    <Card icon={<Bus size={19} />} title="대절버스 이용 안내" description="확정된 출발 장소와 시간을 지역별로 적어 주세요.">
+    <Card icon={<Bus size={19} />} title="대절버스 이용 안내" description="경주에서 출발하는 버스의 탑승 장소와 시간을 적어 주세요.">
       <Toggle label="대절버스 안내 표시" checked={features.shuttle.enabled} onChange={enabled => update('shuttle', { enabled })} />
       <Field label="대절버스 안내 제목"><input value={features.shuttle.title} onChange={event => update('shuttle', { title: event.target.value })} maxLength={100} /></Field>
-      <Field label="대전 대절버스 안내" hint="아직 정해지지 않았다면 비워 두세요. 안내 준비 중으로 표시해요."><textarea rows={4} value={features.shuttle.daejeon} onChange={event => update('shuttle', { daejeon: event.target.value })} placeholder="출발 장소 · 집결 시간 · 탑승 안내" maxLength={2000} /></Field>
       <Field label="경주 대절버스 안내"><textarea rows={4} value={features.shuttle.gyeongju} onChange={event => update('shuttle', { gyeongju: event.target.value })} placeholder="출발 장소 · 집결 시간 · 탑승 안내" maxLength={2000} /></Field>
     </Card>
 

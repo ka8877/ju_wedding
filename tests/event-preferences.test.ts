@@ -27,7 +27,7 @@ describe('Juyoung’s confirmed event preferences', () => {
     expect(defaultGuestFeatures.music).toMatchObject({ enabled: true, source: 'builtin', url: '' });
     expect(defaultGuestFeatures.gallery.collapsedRows).toBe(3);
     expect(defaultGuestFeatures.snap.openDate).toBe('2027-02-20');
-    expect(defaultGuestFeatures.shuttle).toMatchObject({ daejeon: '', gyeongju: '' });
+    expect(defaultGuestFeatures.shuttle).toMatchObject({ gyeongju: '' });
     expect(defaultGuestFeatures.rsvp.note).toBe('결혼식 일주일 전까지 확인 연락드리겠습니다.');
     expect(isWeddingData(defaultWedding)).toBe(true);
   });
@@ -55,6 +55,14 @@ describe('Juyoung’s confirmed event preferences', () => {
     expect(legacy).toEqual(before);
   });
 
+  it('ignores a retired Daejeon route in an older invitation or backup', () => {
+    const legacy = structuredClone(defaultWedding);
+    Object.assign(legacy.guestFeatures.shuttle, { daejeon: '대전 출발', gyeongju: '경주 탑승 장소' });
+    expect(normalizeWedding(legacy).guestFeatures.shuttle).toEqual({
+      ...defaultGuestFeatures.shuttle, gyeongju: '경주 탑승 장소',
+    });
+  });
+
   it('preserves custom event information and custom section ordering on migration', () => {
     const legacy = legacyInvitation();
     legacy.date = '2028-06-12'; legacy.time = '15:00';
@@ -77,7 +85,7 @@ describe('Juyoung’s confirmed event preferences', () => {
     upgraded.groom.birthOrder = ''; upgraded.bride.childName = '';
     upgraded.venue.name = ''; upgraded.venue.hall = ''; upgraded.venue.address = '';
     upgraded.guestFeatures.rsvp.groomMessage = '신랑 측 직접 안내';
-    upgraded.guestFeatures.shuttle.daejeon = '대전 출발 직접 안내';
+    upgraded.guestFeatures.shuttle.gyeongju = '경주 출발 직접 안내';
     upgraded.guestFeatures.music.enabled = false;
     expect(normalizeWedding(upgraded)).toEqual(upgraded);
     expect(publicationErrors(upgraded)).toEqual([]);

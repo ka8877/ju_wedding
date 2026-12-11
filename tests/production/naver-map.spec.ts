@@ -122,12 +122,16 @@ test('the deployed site respects guest access and serves the published invitatio
     })), { timeout: 15_000, message: 'At least one real Naver tile must load; an empty ready container is insufficient.' }).toBe(true);
     await expect(page.locator('[data-section="location"] .invite-venue-name')).toHaveText('HD현대글로벌R&D센터');
     await expect(map.locator('.venue-map-pin--venue')).toBeVisible();
-    await expect(map.locator('.venue-map-pin--station')).toHaveText('정자역');
+    const frameBox = (await map.getByRole('region').boundingBox())!;
+    const pinDot = (await map.locator('.venue-map-pin--venue .venue-map-pin-dot').boundingBox())!;
+    expect(Math.abs(frameBox.width - frameBox.height)).toBeLessThan(2);
+    expect(Math.abs(pinDot.x + pinDot.width / 2 - (frameBox.x + frameBox.width / 2))).toBeLessThan(8);
+    expect(Math.abs(pinDot.y + pinDot.height - (frameBox.y + frameBox.height / 2))).toBeLessThan(8);
+    await expect(map.getByRole('link', { name: '정자역 정보' })).toBeVisible();
     if (selectedFont === 'handwriting' || selectedFont === 'clear-handwriting') {
-      const action = page.getByRole('link', { name: '네이버 지도 열기', exact: true });
-      const label = action.locator('> span:nth-child(2)');
+      const action = page.getByRole('link', { name: '네이버지도', exact: true });
+      const label = action.locator('.invite-map-label');
       expect(await label.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(selectedFont === 'handwriting' ? 19 : 17);
-      expect(await action.locator('small').evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
       expect(await label.evaluate(element => getComputedStyle(element).fontFamily)).toContain(expectedFamily);
       console.log('Production map-label readability proof: selected handwritten family and readable label sizes.');
     }

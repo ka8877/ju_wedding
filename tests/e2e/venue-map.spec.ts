@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { defaultWedding } from '../../src/lib/defaults';
-import { confirmedVenueCoordinates, getVenueMapViewport, jeongjaStation } from '../../src/lib/venue-map';
+import { jeongjaStation } from '../../src/lib/venue-map';
 import type { Venue, WeddingData } from '../../src/lib/types';
 import { naverSdkMock } from './naver-sdk-mock';
 
@@ -17,12 +17,12 @@ test.afterEach(({ page }) => {
   expect(googleRequests.get(page)).toEqual([]);
 });
 
-async function publishFixture(page: Page, data: WeddingData) {
+async function publishFixture(page: Page, data: WeddingData, editor = false) {
   data.guestFeatures.opening.enabled = false;
   await page.goto('/');
   const skipOpening = page.getByRole('button', { name: '건너뛰기', exact: true });
   if (await skipOpening.isVisible()) await skipOpening.click();
-  await page.evaluate(async wedding => {
+  await page.evaluate(async ({ wedding, editor }) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('jo-and-joo', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('wedding');
@@ -31,11 +31,12 @@ async function publishFixture(page: Page, data: WeddingData) {
     });
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('wedding', 'readwrite');
-      tx.objectStore('wedding').put({ data: wedding, updatedAt: '2026-11-12T00:00:00Z' }, 'published');
+      tx.objectStore('wedding').put({ data: wedding, updatedAt: '2026-11-12T00:00:00Z' }, editor ? 'draft' : 'published');
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
     });
     db.close();
-  }, data);
+  }, { wedding: data, editor });
+  if (editor) { await page.goto('/#/admin'); return; }
   await page.reload();
   await page.locator('[data-section="location"]').scrollIntoViewIfNeeded();
 }
@@ -74,7 +75,7 @@ test('a customized address links to its own Naver search without unrelated stati
   await expect(map.locator('iframe, .venue-map-station, .venue-map-context')).toHaveCount(0);
 });
 
-test('one Naver map shows the venue and station together with native zoom and no redundant view buttons', async ({ page }) => {
+test('one square Naver map centers the venue and keeps its marker centered after rotation', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   let sdkRequests = 0;
@@ -90,14 +91,19 @@ test('one Naver map shows the venue and station together with native zoom and no
   await expect(location.locator('.venue-map')).toHaveAttribute('data-map-state', 'ready');
   const map = location.getByRole('region', { name: 'HD현대글로벌R&D센터 위치 지도 · 네이버 지도', exact: true });
   await expect(map).toBeVisible();
-  const viewport = getVenueMapViewport(data.venue, 'area')!;
-  await expect(map).toHaveAttribute('data-center', `${viewport.center.lat},${viewport.center.lng}`);
-  await expect(map).toHaveAttribute('data-zoom', '14');
-  expect(JSON.parse((await map.getAttribute('data-bounds'))!)).toEqual({
-    southwest: { lat: jeongjaStation.lat, lng: confirmedVenueCoordinates.lng },
-    northeast: { lat: confirmedVenueCoordinates.lat, lng: jeongjaStation.lng },
-  });
-  await expect(map.locator('[data-marker-title="HD현대글로벌R&D센터"]')).toHaveAttribute('data-position', '37.3768838,127.1043929');
+  const marker = map.locator('[data-marker-title="HD현대글로벌R&D센터"]');
+  await expect(marker).toHaveAttribute('data-position', '37.3768838,127.1043929');
+  const pin = (await marker.getAttribute('data-position'))!;
+  await expect(map).toHaveAttribute('data-center', pin);
+  await expect(map).toHaveAttribute('data-zoom', '17');
+  const frame = location.locator('.venue-map-frame');
+  for (const width of [320, 610, 390]) {
+    await page.setViewportSize({ width, height: 745 });
+    const size = await frame.evaluate(el => ({ width: el.clientWidth, height: el.clientHeight }));
+    expect(size.height).toBe(size.width);
+    await expect(map).toHaveAttribute('data-size', `${size.width},${size.height}`);
+    await expect(map).toHaveAttribute('data-center', pin);
+  }
   await expect(map.locator('.venue-map-pin--venue')).toHaveText('예식장');
   await expect(map.locator('[data-marker-title="정자역"]')).toHaveAttribute('data-position', '37.3677228,127.108455');
   await expect(map).toHaveAttribute('data-zoom-control', 'true');
@@ -106,6 +112,29 @@ test('one Naver map shows the venue and station together with native zoom and no
   await expect(location.locator('iframe')).toHaveCount(0);
   expect(sdkRequests).toBe(1);
   expect(errors).toEqual([]);
+});
+
+test('a hidden mobile editor preview can open and reopen a square map centered on its pin', async ({ page }) => {
+  await page.route('https://oapi.map.naver.com/openapi/v3/maps.js?**', route => route.fulfill({ contentType: 'application/javascript', body: naverSdkMock }));
+  const data = structuredClone(defaultWedding);
+  data.venue.naverMapClientId = 'test-public-client-id';
+  await publishFixture(page, data, true);
+
+  const openPreview = page.getByRole('button', { name: '미리보기', exact: true });
+  await openPreview.click();
+  const map = page.locator('.editor-preview .venue-map-naver');
+  await expect(map).toHaveAttribute('data-initial-width', /^[1-9]\d*$/);
+  const center = (await map.locator('[data-marker-title="HD현대글로벌R&D센터"]').getAttribute('data-position'))!;
+  await expect(map).toHaveAttribute('data-center', center);
+  await page.keyboard.press('Escape');
+  await expect(map).toBeHidden();
+
+  await openPreview.click();
+  await expect(map).toBeVisible();
+  const size = await map.evaluate(el => ({ width: el.clientWidth, height: el.clientHeight }));
+  expect(size.width).toBe(size.height);
+  await expect(map).toHaveAttribute('data-size', `${size.width},${size.height}`);
+  await expect(map).toHaveAttribute('data-center', center);
 });
 
 test('saved bus instructions supersede the suggested transfer while the station stays visible', async ({ page }) => {
@@ -185,9 +214,9 @@ test('a map initialized in its constructor becomes ready even when no later init
   expect(await page.evaluate(() => (window as Window & { weddingMapEvents?: string[] }).weddingMapEvents || [])).toEqual([]);
 });
 
-test('the SDK idle event emitted synchronously by fitBounds is observed', async ({ page }) => {
+test('the SDK idle event can complete initialization on its own', async ({ page }) => {
   await page.route('https://oapi.map.naver.com/openapi/v3/maps.js?**', route => route.fulfill({
-    contentType: 'application/javascript', body: `window.weddingMapInitialization = 'fit-bounds-idle'; ${naverSdkMock}`,
+    contentType: 'application/javascript', body: `window.weddingMapInitialization = 'idle'; ${naverSdkMock}`,
   }));
   const data = structuredClone(defaultWedding);
   data.venue.naverMapClientId = 'test-public-client-id';
@@ -215,7 +244,7 @@ test('a map that never initializes still times out and exposes its reason only i
   expect(errors.some(message => message.includes('[VenueMap] map-initialization-timeout:'))).toBe(true);
 });
 
-test('a configured Naver map remains compact while loading and reveals only the map when ready', async ({ page }) => {
+test('a configured Naver map reserves its square space while loading', async ({ page }) => {
   let releaseSdk!: () => void;
   const sdkGate = new Promise<void>(resolve => { releaseSdk = resolve; });
   await page.route('https://oapi.map.naver.com/openapi/v3/maps.js?**', async route => {
@@ -229,15 +258,18 @@ test('a configured Naver map remains compact while loading and reveals only the 
   await expect(map).toHaveAttribute('data-map-state', 'loading');
   await expect(map.getByRole('status')).toContainText('네이버 지도를 불러오고 있어요.');
   await expect(map.locator('.venue-map-views')).toHaveCount(0);
-  expect((await map.boundingBox())!.height).toBeLessThan(260);
+  const loading = (await map.getByRole('status').boundingBox())!;
+  expect(Math.abs(loading.width - loading.height)).toBeLessThan(1);
   await expect(map.locator('iframe')).toHaveCount(0);
   releaseSdk();
   await expect(map).toHaveAttribute('data-map-state', 'ready');
   await expect(map.locator('iframe')).toHaveCount(0);
   await expect(map.getByRole('group', { name: '지도 범위' })).toHaveCount(0);
   await expect(map.getByRole('region')).toBeVisible();
+  const ready = (await map.locator('.venue-map-frame').boundingBox())!;
+  expect(Math.abs(ready.width - loading.width)).toBeLessThan(1);
+  expect(Math.abs(ready.height - loading.height)).toBeLessThan(1);
   expect(Number(await map.getByRole('region').getAttribute('data-initial-width'))).toBeGreaterThan(0);
-  expect(Number(await map.getByRole('region').getAttribute('data-initial-height'))).toBeGreaterThan(0);
 });
 
 test('a custom address is resolved by the official Naver geocoder without editor coordinate input', async ({ page }) => {

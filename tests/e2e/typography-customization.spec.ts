@@ -84,7 +84,7 @@ test('every typeface reaches the whole invitation and its portaled guest control
       await expect(main).toHaveAttribute('data-invitation-font', choice.id);
       await page.evaluate(async () => { await document.fonts.ready; });
       // These were independently hard-coded families before global application.
-      const selectors = ['#wedding-title', '.invite-korean-names', '.invite-english-names', '.invite-hero-date', '.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-primary > span:nth-child(2)', '.invite-map-primary small', '.invite-other-maps summary'];
+      const selectors = ['#wedding-title', '.invite-korean-names', '.invite-english-names', '.invite-hero-date', '.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-actions .invite-map-label'];
       for (const selector of selectors) await expectFont(main.locator(selector).first(), typefaces[choice.id]);
       await expectFont(page.locator('.invite-music-player:not(.invite-music-player--preview) .invite-music-toggle > span'), typefaces[choice.id]);
 
@@ -131,23 +131,22 @@ test('handwritten map actions stay legible at the smallest phone and copy settin
   for (const font of ['handwriting', 'clear-handwriting'] as const) {
     const data = fixture(); data.design.font = font; data.design.fontSize = 'small';
     await storeFixture(page, data);
-    const action = page.getByRole('link', { name: '네이버 지도 열기', exact: true });
+    const action = page.getByRole('link', { name: '네이버지도', exact: true });
     await action.scrollIntoViewIfNeeded();
     await page.evaluate(async () => { await document.fonts.ready; });
     await expect(action).toBeVisible();
-    await expect(action).toHaveAttribute('href', /https:\/\//);
-    const label = action.locator('> span:nth-child(2)');
+    await expect(action).toHaveAttribute('href', /^nmap:\/\/route\/car/);
+    const label = action.locator('.invite-map-label');
     await expectFont(label, typefaces[font]);
     const appearance = await action.evaluate(element => {
-      const label = element.querySelector('span:nth-child(2)')!;
-      const hint = element.querySelector('small')!;
-      const style = getComputedStyle(label), hintStyle = getComputedStyle(hint);
+      const label = element.querySelector('.invite-map-label')!;
+      const style = getComputedStyle(label);
       const outer = element.getBoundingClientRect(), inner = label.getBoundingClientRect();
       const rgb = (color: string) => (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
       const luminance = (color: number[]) => color.map(channel => channel / 255).map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4).reduce((sum, channel, index) => sum + channel * [.2126, .7152, .0722][index], 0);
       const foreground = luminance(rgb(style.color)), background = luminance(rgb(getComputedStyle(element).backgroundColor));
       return {
-        size: Number.parseFloat(style.fontSize), hintSize: Number.parseFloat(hintStyle.fontSize), weight: Number.parseFloat(style.fontWeight),
+        size: Number.parseFloat(style.fontSize), weight: Number.parseFloat(style.fontWeight),
         letterSpacing: style.letterSpacing === 'normal' ? 0 : Number.parseFloat(style.letterSpacing), lineHeight: Number.parseFloat(style.lineHeight),
         stroke: Number.parseFloat(style.getPropertyValue('-webkit-text-stroke-width')) || 0,
         canSynthesizeWeight: style.fontSynthesis.includes('weight') || style.getPropertyValue('font-synthesis-weight') === 'auto',
@@ -156,7 +155,6 @@ test('handwritten map actions stay legible at the smallest phone and copy settin
       };
     });
     expect(appearance.size).toBeGreaterThanOrEqual(font === 'handwriting' ? 19 : 17);
-    expect(appearance.hintSize).toBeGreaterThanOrEqual(14);
     expect(appearance.letterSpacing).toBeGreaterThanOrEqual(0);
     expect(appearance.lineHeight).toBeGreaterThanOrEqual(appearance.size * 1.2);
     expect(appearance.stroke >= .15 || appearance.weight >= 600 && (font === 'clear-handwriting' || appearance.canSynthesizeWeight)).toBe(true);
@@ -165,6 +163,26 @@ test('handwritten map actions stay legible at the smallest phone and copy settin
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await action.screenshot({ path: testInfo.outputPath(`${font}-map-label.png`) });
     expect((await stored(page, 'published')).data).toEqual(data);
+  }
+});
+
+test('all navigation labels fit on one row with large text on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const font of fonts) {
+    const data = fixture();
+    data.design.font = font.id; data.design.fontSize = 'large';
+    await storeFixture(page, data);
+    const links = page.getByRole('navigation', { name: '예식장 길찾기' }).getByRole('link');
+    await expect(links).toHaveCount(3);
+    await links.first().scrollIntoViewIfNeeded();
+    await page.evaluate(async () => { await document.fonts.ready; });
+    expect(await links.evaluateAll(anchors => {
+      const firstTop = anchors[0].getBoundingClientRect().top;
+      return anchors.every(a => {
+        const bounds = a.getBoundingClientRect(), label = a.querySelector('.invite-map-label')!.getBoundingClientRect();
+        return bounds.top === firstTop && label.left >= bounds.left && label.right <= bounds.right;
+      });
+    }), font.name).toBe(true);
   }
 });
 

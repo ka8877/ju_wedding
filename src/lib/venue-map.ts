@@ -6,8 +6,6 @@ const confirmedVenueNames = new Set(['HD현대글로벌R&D센터', 'HD현대그�
 const confirmedVenueAddress = /(?:^|\s)분당수서로\s*477(?![\d-]|\s*-\s*\d)(?=$|[\s,(])/;
 const venueSiteRadiusMeters = 150;
 
-export type VenueMapView = 'area' | 'venue';
-
 // Naver's official station information supplies this point and both lines:
 // https://pts.map.naver.com/end-subway/ends/web/1915/home
 export const jeongjaStation = {
@@ -62,31 +60,4 @@ export function getVenueStation(venue: Venue): typeof jeongjaStation | null {
     (coordinates.lng - confirmedVenueCoordinates.lng) * metersPerDegree * longitudeScale,
   );
   return distance <= venueSiteRadiusMeters ? jeongjaStation : null;
-}
-
-export function getVenueMapViewport(venue: Venue, view: VenueMapView, coordinates = getVenueCoordinates(venue)) {
-  if (!coordinates) return null;
-  const station = view === 'area' ? getVenueStation(venue) : null;
-  return {
-    center: station ? {
-      lat: Number(((coordinates.lat + station.lat) / 2).toFixed(8)),
-      lng: Number(((coordinates.lng + station.lng) / 2).toFixed(8)),
-    } : coordinates,
-    zoom: view === 'area' ? 14 : 17,
-  };
-}
-
-/** Optional external Google Maps search; never mounted inside the invitation. */
-export function getGoogleVenueUrl(venue: Venue): string {
-  const coordinates = getVenueCoordinates(venue);
-  const query = coordinates ? `${coordinates.lat},${coordinates.lng}` : `${venue.name} ${venue.address}`.trim();
-  return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query })}`;
-}
-
-/** Optional external Kakao map, preserving the venue pin where available. */
-export function getKakaoVenueUrl(venue: Venue): string {
-  const coordinates = getVenueCoordinates(venue);
-  return coordinates
-    ? `https://map.kakao.com/link/map/${encodeURIComponent(venue.name || '예식장')},${coordinates.lat},${coordinates.lng}`
-    : `https://map.kakao.com/?${new URLSearchParams({ q: `${venue.name} ${venue.address}`.trim() })}`;
 }

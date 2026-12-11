@@ -11,6 +11,7 @@ const quotaClient = '55555555-5555-4555-8555-555555555555';
 const baseMigration = await readFile(new URL('../../supabase/migrations/001_wedding.sql', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../../supabase/migrations/002_guest_features.sql', import.meta.url), 'utf8');
 const visibilityMigration = await readFile(new URL('../../supabase/migrations/20261126141821_guest_invitation_visibility.sql', import.meta.url), 'utf8');
+const routeMigration = await readFile(new URL('../../supabase/migrations/20261211043811_retire_daejeon_shuttle.sql', import.meta.url), 'utf8');
 let count = 0;
 let published;
 let uploadedPath;
@@ -28,7 +29,7 @@ async function fails(sql, params, code) {
     assert.equal(error.code, code, `${error.message} (${error.code})`); return true;
   });
 }
-const payload = (changes = {}) => ({ side: 'bride', attending: true, name: ' 하객 이름 ', phone: '010-1234-5678', guests: 2, meal: 'yes', shuttle: 'daejeon', message: '축하합니다.', consent: true, ...changes });
+const payload = (changes = {}) => ({ side: 'bride', attending: true, name: ' 하객 이름 ', phone: '010-1234-5678', guests: 2, meal: 'yes', shuttle: 'gyeongju', message: '축하합니다.', consent: true, ...changes });
 const submit = (data, token = client) => db.query('select public.submit_wedding_rsvp($1::jsonb, $2::uuid) as receipt', [JSON.stringify(data), token]);
 const reserve = (token = client, changes = {}) => {
   const data = { name: '하객', file: '우리의 순간.jpg', mime: 'image/webp', bytes: 1000, ...changes };
@@ -59,6 +60,18 @@ try {
 
   await test('additive guest migration applies', () => db.exec(migration));
   await db.exec(visibilityMigration);
+  await test('retiring Daejeon blocks new bookings while retaining older replies', async () => {
+    const historical = await as('anon', null, () => submit(payload({ shuttle: 'daejeon' })));
+    const id = historical.rows[0].receipt.id;
+    await db.exec(routeMigration);
+    await db.exec(routeMigration);
+    await as('anon', null, () =>
+      fails('select public.submit_wedding_rsvp($1::jsonb,$2::uuid)', [JSON.stringify(payload({ shuttle: 'daejeon' })), client2], '23514'));
+    const saved = await as('authenticated', admin, () =>
+      db.query('select shuttle from public.wedding_rsvps where id=$1', [id]));
+    assert.equal(saved.rows[0].shuttle, 'daejeon');
+    await db.query('delete from public.wedding_rsvps where id=$1', [id]);
+  });
   await test('pausing keeps both copies for the admin and closes all guest entry points until reopening', async () => {
     await as('authenticated', admin, () => db.exec("update public.wedding_content set guest_access_open=false where id='main'"));
     await db.exec(visibilityMigration);
@@ -205,7 +218,7 @@ try {
     const rows = (await db.query("select relrowsecurity from pg_class where relname in ('wedding_rsvps','wedding_guest_photos')")).rows;
     assert.equal(rows.length, 2); assert.ok(rows.every(row => row.relrowsecurity));
   });
-  assert.equal(count, 24);
+  assert.equal(count, 25);
   console.log(`Completed ${count} guest feature policy checks against real PGlite PostgreSQL.`);
   console.log('Scope: SQL, date gate and RLS execution with mocked Supabase platform schemas. Hosted Auth, Storage API file validation, signed URLs and upload transport need separate verification.');
 } finally { await db.close(); }

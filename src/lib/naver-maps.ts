@@ -1,11 +1,16 @@
-export interface MapInstance { isReady?: boolean; destroy?: () => void; fitBounds?: (bounds: unknown, margin: Record<string, number>) => void; }
+export interface MapInstance {
+  isReady?: boolean;
+  destroy?: () => void;
+  setSize: (size: unknown) => void;
+  setCenter: (point: unknown) => void;
+}
 export interface MarkerInstance { setMap: (map: MapInstance | null) => void; }
 export interface NaverAddress { address: string; lat: number; lng: number; }
 interface RawNaverAddress { x: string; y: string; roadAddress?: string; jibunAddress?: string; }
 export interface NaverMaps {
   onJSContentLoaded?: (() => void) | null;
   LatLng: new (lat: number, lng: number) => unknown;
-  LatLngBounds?: new (southwest: unknown, northeast: unknown) => unknown;
+  Size: new (width: number, height: number) => unknown;
   Point?: new (x: number, y: number) => unknown;
   Map: new (element: HTMLElement, options: Record<string, unknown>) => MapInstance;
   Marker: new (options: Record<string, unknown>) => MarkerInstance;

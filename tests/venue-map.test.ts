@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { defaultWedding } from '../src/lib/defaults';
-import { confirmedVenueCoordinates, getGoogleVenueUrl, getKakaoVenueUrl, getNaverVenueUrl, getVenueCoordinates, getVenueMapViewport, getVenueStation, jeongjaStation } from '../src/lib/venue-map';
+import { confirmedVenueCoordinates, getNaverVenueUrl, getVenueCoordinates, getVenueStation, jeongjaStation } from '../src/lib/venue-map';
 
 describe('venue and nearby transport map views', () => {
-  it('frames the verified venue with Jeongja station and can return to a detailed venue view', () => {
+  it('retains the confirmed venue coordinates and nearby station', () => {
     const venue = defaultWedding.venue;
-    const overview = getVenueMapViewport(venue, 'area')!;
-    expect(overview.center.lat).toBeGreaterThan(jeongjaStation.lat);
-    expect(overview.center.lat).toBeLessThan(confirmedVenueCoordinates.lat);
-    expect(overview.center.lng).toBeGreaterThan(confirmedVenueCoordinates.lng);
-    expect(overview.center.lng).toBeLessThan(jeongjaStation.lng);
-    const details = getVenueMapViewport(venue, 'venue')!;
-    expect(details.center).toEqual(confirmedVenueCoordinates);
-    expect(details.zoom).toBeGreaterThan(overview.zoom);
+    expect(getVenueCoordinates(venue)).toEqual(confirmedVenueCoordinates);
     expect(getVenueStation(venue)).toEqual(jeongjaStation);
   });
 
@@ -40,20 +33,5 @@ describe('venue and nearby transport map views', () => {
     expect(getVenueStation(venue)).toBe(jeongjaStation);
     expect(getNaverVenueUrl(venue)).toBe('https://m.place.naver.com/place/1156613092/location');
     expect(getVenueCoordinates({ ...venue, lat: null, lng: null })).toEqual(confirmedVenueCoordinates);
-  });
-
-  it('creates optional external Google and Kakao links with the verified venue pin', () => {
-    const google = new URL(getGoogleVenueUrl(defaultWedding.venue));
-    expect(google.origin + google.pathname).toBe('https://www.google.com/maps/search/');
-    expect(google.searchParams.get('api')).toBe('1');
-    expect(google.searchParams.get('query')).toBe('37.3768838,127.1043929');
-    expect(google.searchParams.has('output')).toBe(false);
-    expect(decodeURIComponent(getKakaoVenueUrl(defaultWedding.venue))).toBe('https://map.kakao.com/link/map/HD현대글로벌R&D센터,37.3768838,127.1043929');
-  });
-
-  it('searches the edited venue address when coordinates are unknown', () => {
-    const venue = { ...defaultWedding.venue, name: '다른 예식장', address: '서울특별시 중구 세종대로 110', lat: null, lng: null };
-    expect(new URL(getGoogleVenueUrl(venue)).searchParams.get('query')).toBe('다른 예식장 서울특별시 중구 세종대로 110');
-    expect(new URL(getKakaoVenueUrl(venue)).searchParams.get('q')).toBe('다른 예식장 서울특별시 중구 세종대로 110');
   });
 });

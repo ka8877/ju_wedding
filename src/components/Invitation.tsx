@@ -7,6 +7,8 @@ import { copyText } from '../lib/utils';
 import InvitationCalendarSave from './InvitationCalendarSave';
 import GalleryLightbox from './GalleryLightbox';
 import InvitationSharing from './InvitationSharing';
+import { getShareThumbnailUrl } from '../lib/share-thumbnail';
+import { publicInvitationUrl } from '../lib/sharing';
 import MusicPlayer from './MusicPlayer';
 import GuestRsvp from './GuestRsvp';
 import GuestSnap from './GuestSnap';
@@ -14,7 +16,7 @@ import VenueMap from './VenueMap';
 import InvitationOpening from './InvitationOpening';
 import { InvitationFontProvider } from './InvitationFont';
 import '../styles/cover-style.css';
-import { getGoogleVenueUrl, getNaverVenueUrl, getVenueCoordinates } from '../lib/venue-map';
+import VenueDirections from './VenueDirections';
 import '../styles/invitation.css';
 import '../styles/invitation-refinements.css';
 import '../styles/invitation-font.css';
@@ -67,9 +69,6 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const eventMillis = date && hasTime ? date.getTime() : undefined;
   const hasContacts = Boolean(data.groom.phone || data.bride.phone);
   const hasVenue = Boolean(data.venue.name || data.venue.address);
-  const coordinates = getVenueCoordinates(data.venue);
-  const venueQuery = encodeURIComponent(`${data.venue.name} ${data.venue.address}`.trim());
-  const naverVenueUrl = getNaverVenueUrl(data.venue);
   const collapsedRows = features.gallery.collapsedRows;
   const galleryLimit = collapsedRows === 0 ? data.photos.length : design.galleryLayout === 'mosaic'
     ? Array.from({ length: collapsedRows }, (_, row) => row % 2 === 0 ? 2 : 3).reduce((sum, count) => sum + count, 0)
@@ -133,8 +132,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const daysInMonth = date ? new Date(Date.UTC(year, month, 0)).getUTCDate() : 0;
   const personRows = [data.groom, data.bride];
 
-  const shuttleCities = (['daejeon', 'gyeongju'] as const).filter(city => preview || features.shuttle[city].trim());
-  const available: Record<SectionId, boolean> = { invitation: true, verse: Boolean(data.showVerse && data.verse), calendar: Boolean(date), gallery: preview || data.photos.length > 0, rsvp: features.rsvp.enabled, snap: features.snap.enabled, location: true, shuttle: features.shuttle.enabled && shuttleCities.length > 0, accounts: data.accounts.length > 0, blessing: Boolean(design.showBlessing && design.blessing) };
+  const available: Record<SectionId, boolean> = { invitation: true, verse: Boolean(data.showVerse && data.verse), calendar: Boolean(date), gallery: preview || data.photos.length > 0, rsvp: features.rsvp.enabled, snap: features.snap.enabled, location: true, shuttle: features.shuttle.enabled && (preview || Boolean(features.shuttle.gyeongju.trim())), accounts: data.accounts.length > 0, blessing: Boolean(design.showBlessing && design.blessing) };
   const visibleSections = [...new Set([...design.sectionOrder, ...sectionIds])].filter(id => !design.hiddenSections.includes(id) && available[id]);
   const shortcuts = sectionLinks.filter(link => visibleSections.includes(link.section) && (link.section !== 'location' || hasVenue));
   useEffect(() => {
@@ -225,14 +223,11 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
           </div>}
           {!data.venue.address && <p className="invite-pending-info">정확한 주소는 추후 안내드릴게요.</p>}
           <VenueMap venue={data.venue} className="invite-venue-map" />
-          <div className="invite-map-actions">
-            <a className="invite-map-primary" aria-label="네이버 지도 열기" href={naverVenueUrl} target="_blank" rel="noreferrer"><span className="invite-map-icon invite-map-icon--naver" aria-hidden="true">N</span><span>네이버 지도 열기<small>예식장 위치와 길찾기</small></span><ArrowUpRight size={17} /></a>
-            <details className="invite-other-maps"><summary>다른 지도로 보기<ChevronDown size={14} /></summary><div><a href={getGoogleVenueUrl(data.venue)} target="_blank" rel="noreferrer">Google 지도 열기<ArrowUpRight size={13} /></a><a href={coordinates ? `https://map.kakao.com/link/to/${encodeURIComponent(data.venue.name || '예식장')},${coordinates.lat},${coordinates.lng}` : `https://map.kakao.com/link/search/${venueQuery}`} target="_blank" rel="noreferrer">카카오맵 열기<ArrowUpRight size={13} /></a></div></details>
-          </div>
+          <VenueDirections venue={data.venue} />
           {(data.venue.subway || data.venue.bus || data.venue.car || data.venue.transport || data.venue.parking) && <div className="invite-directions">{data.venue.subway && <div><h4>지하철</h4><p className="invite-preserve">{data.venue.subway}</p></div>}{data.venue.bus && <div><h4>버스</h4><p className="invite-preserve">{data.venue.bus}</p></div>}{data.venue.car && <div><h4>자가용</h4><p className="invite-preserve">{data.venue.car}</p></div>}{data.venue.transport && <div><h4>대중교통 안내</h4><p className="invite-preserve">{data.venue.transport}</p></div>}{data.venue.parking && <div><h4>주차 안내</h4><p className="invite-preserve">{data.venue.parking}</p></div>}</div>}
         </> : <div className="invite-venue-pending"><MapPin size={25} strokeWidth={1} /><p>소중한 분들을 모실 공간을<br />정성껏 준비하고 있어요.</p><span>장소가 정해지면 이곳에서 안내드릴게요.</span></div>}
       </section>),
-    shuttle: (<section data-section="shuttle" className="invite-section invite-shuttle-section invite-reveal invite-content-section"><div className="invite-section-index"><span>{sectionNumber('shuttle')}</span><i /><span>TRAVEL TOGETHER</span></div><Bus size={24} strokeWidth={1.2} className="invite-shuttle-icon" /><h2>{features.shuttle.title}</h2><p className="invite-subtitle">함께 오시는 길도 편안할 수 있도록 준비하고 있어요.</p>{shuttleCities.map(city => <details key={city} className="invite-shuttle-group"><summary>{city === 'daejeon' ? '대전 출발' : '경주 출발'}<ChevronDown size={16} /></summary><p className="invite-preserve">{features.shuttle[city] || '출발 시간과 탑승 장소는 정해지는 대로 안내드릴게요.'}</p></details>)}</section>),
+    shuttle: (<section data-section="shuttle" className="invite-section invite-shuttle-section invite-reveal invite-content-section"><div className="invite-section-index"><span>{sectionNumber('shuttle')}</span><i /><span>TRAVEL TOGETHER</span></div><Bus size={24} strokeWidth={1.2} className="invite-shuttle-icon" /><h2>{features.shuttle.title}</h2><p className="invite-subtitle">함께 오시는 길도 편안할 수 있도록 준비하고 있어요.</p><details className="invite-shuttle-group"><summary>경주 출발<ChevronDown size={16} /></summary><p className="invite-preserve">{features.shuttle.gyeongju.trim() || '출발 시간과 탑승 장소는 정해지는 대로 안내드릴게요.'}</p></details></section>),
     accounts: (data.accounts.length > 0 && <section data-section="accounts" className="invite-section invite-accounts invite-reveal invite-content-section"><div className="invite-section-index"><span>WITH LOVE</span><i /><Heart size={12} strokeWidth={1.2} /></div><h2>{design.sectionTitles.accounts}</h2><p className="invite-subtitle">보내주시는 따뜻한 마음, 소중히 간직하겠습니다.</p>{(['groom', 'bride'] as const).map(side => {
         const accounts = data.accounts.filter(account => account.side === side);
         if (!accounts.length) return null;
@@ -249,7 +244,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
         <MusicPlayer settings={features.music} preview={preview} />
         <section className="invite-hero" aria-labelledby="wedding-title">{heroLayouts[design.template]}</section>
         {visibleSections.map(id => <div key={id} className="invite-section-wrapper">{sections[id]}</div>)}
-        <footer className="invite-closing invite-reveal">{decoration}<p className="invite-preserve">{data.closing}</p><span className="invite-closing-script invite-preserve">{design.closingTitle}</span><div className="invite-closing-names">{data.groom.name}<Heart size={10} strokeWidth={1.2} />{data.bride.name}</div>{!preview && <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} />}<div className="invite-footer-mark"><span>WITH LOVE,</span><strong>{data.groom.englishName || data.groom.name} & {data.bride.englishName || data.bride.name}</strong></div></footer>
+        <footer className="invite-closing invite-reveal">{decoration}<p className="invite-preserve">{data.closing}</p><span className="invite-closing-script invite-preserve">{design.closingTitle}</span><div className="invite-closing-names">{data.groom.name}<Heart size={10} strokeWidth={1.2} />{data.bride.name}</div>{!preview && <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} thumbnailUrl={getShareThumbnailUrl(publicInvitationUrl, features.sharing.thumbnailUrl, data.coverPhoto, design.coverStyle)} />}<div className="invite-footer-mark"><span>WITH LOVE,</span><strong>{data.groom.englishName || data.groom.name} & {data.bride.englishName || data.bride.name}</strong></div></footer>
       </div>
       {!preview && <div className="app-management"><a href="#/admin">우리 청첩장 관리 <ArrowUpRight size={12} /></a></div>}
 

@@ -58,8 +58,9 @@ function isValidGuestFeatures(value: unknown): boolean {
     && record(f.rsvp) && typeof f.rsvp.enabled === 'boolean' && text(f.rsvp.title, 100)
     && text(f.rsvp.groomMessage, 1500) && text(f.rsvp.brideMessage, 1500) && text(f.rsvp.note, 300)
     && record(f.snap) && typeof f.snap.enabled === 'boolean' && text(f.snap.title, 100) && calendarDate(f.snap.openDate) && text(f.snap.message, 1500)
-    && record(f.shuttle) && typeof f.shuttle.enabled === 'boolean' && text(f.shuttle.title, 100) && text(f.shuttle.daejeon) && text(f.shuttle.gyeongju)
-    && record(f.sharing) && text(f.sharing.kakaoJavascriptKey, 100) && /^(?:[a-fA-F0-9]{32})?$/.test(f.sharing.kakaoJavascriptKey);
+    && record(f.shuttle) && typeof f.shuttle.enabled === 'boolean' && text(f.shuttle.title, 100) && text(f.shuttle.gyeongju)
+    && record(f.sharing) && text(f.sharing.kakaoJavascriptKey, 100) && /^(?:[a-fA-F0-9]{32})?$/.test(f.sharing.kakaoJavascriptKey)
+    && text(f.sharing.thumbnailUrl, 16_000_000) && publicImageUrl(f.sharing.thumbnailUrl);
 }
 
 function isValidDesign(value: unknown): boolean {
@@ -90,6 +91,8 @@ function guestFeatures(value: unknown): WeddingGuestFeatures {
     if (saved !== undefined && !record(saved)) throw new Error('하객 안내 설정 형식이 올바르지 않습니다.');
     Object.assign(merged[key], saved);
   }
+  // Retire the old route when reading a saved invitation or importing a backup.
+  if ('daejeon' in merged.shuttle) delete merged.shuttle.daejeon;
   return merged;
 }
 

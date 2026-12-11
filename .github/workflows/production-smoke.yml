@@ -96,7 +96,9 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node --input-type=module -e 'import { chromium } from "@playwright/test"; console.log(`PLAYWRIGHT_CHROMIUM_EXECUTABLE=${chromium.executablePath()}`)' >> "$GITHUB_ENV"
-      - name: Verify real production Naver map
+      - name: Verify guest access, map and link preview
+        env:
+          INVITATION_SHARE_TEST_URL: ${{ steps.cloudflare.outputs.search_url }}
         run: npx playwright test --config playwright.production.config.ts
       - name: Save production evidence
         if: always()

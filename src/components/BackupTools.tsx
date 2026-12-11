@@ -6,7 +6,7 @@ import { loadBrowserDraft } from '../lib/storage';
 import '../styles/backup.css';
 
 interface Props {
-  data: WeddingData; onChange: (data: WeddingData) => void; onUpload: (file: File) => Promise<string>;
+  data: WeddingData; onChange: (data: WeddingData) => void; onUpload: (file: File, purpose?: 'share-thumbnail') => Promise<string>;
   mode: 'cloud' | 'local'; disabled?: boolean; onBusyChange?: (busy: boolean) => void;
 }
 export default function BackupTools({ data, onChange, onUpload, mode, disabled = false, onBusyChange }: Props) {
@@ -47,16 +47,22 @@ export default function BackupTools({ data, onChange, onUpload, mode, disabled =
     setBusy(true); onBusyChange?.(true);
     try {
       if (mode === 'cloud') {
-        const images = [next.coverPhoto, ...next.photos.map(p => p.url)].filter(u => u.startsWith('data:image/'));
+        const images = [next.coverPhoto, next.guestFeatures.sharing.thumbnailUrl, ...next.photos.map(p => p.url)].filter(u => u.startsWith('data:image/'));
         const urls = [...new Set(images)];
         const moved = new Map<string, string>();
         for (const [index, image] of urls.entries()) {
           setMessage(`기기에 저장된 사진을 옮기고 있어요. ${index + 1} / ${urls.length}`);
           const response = await fetch(image); const blob = await response.blob();
-          const url = await onUpload(new File([blob], `backup-${index}.webp`, { type: blob.type }));
+          const url = await onUpload(new File([blob], `backup-${index}.webp`, { type: blob.type }), image === next.guestFeatures.sharing.thumbnailUrl ? 'share-thumbnail' : undefined);
           moved.set(image, url);
         }
-        next = { ...next, coverPhoto: moved.get(next.coverPhoto) ?? next.coverPhoto, photos: next.photos.map(p => ({ ...p, url: moved.get(p.url) ?? p.url })) };
+        const { sharing } = next.guestFeatures;
+        next = {
+          ...next,
+          coverPhoto: moved.get(next.coverPhoto) ?? next.coverPhoto,
+          guestFeatures: { ...next.guestFeatures, sharing: { ...sharing, thumbnailUrl: moved.get(sharing.thumbnailUrl) ?? sharing.thumbnailUrl } },
+          photos: next.photos.map(p => ({ ...p, url: moved.get(p.url) ?? p.url })),
+        };
       }
       onChange(next); setMessage('초안으로 가져왔어요. 미리보기에서 확인한 뒤 저장해 주세요.');
     } catch (e) { setError(true); setMessage(e instanceof Error ? e.message : '가져오지 못했습니다. 기존 초안은 유지됩니다.'); }

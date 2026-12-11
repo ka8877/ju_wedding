@@ -29,8 +29,7 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   data.photos = [{ id: 'wedding-moment', alt: '함께한 날', url: image }];
   data.venue.lat = null; data.venue.lng = null;
   data.venue.subway = '지하철 안내 테스트'; data.venue.bus = '버스 안내 테스트'; data.venue.car = '자가용 안내 테스트';
-  data.guestFeatures.shuttle.daejeon = '대전 탑승 안내 테스트';
-  data.guestFeatures.shuttle.gyeongju = ' \n ';
+  data.guestFeatures.shuttle.gyeongju = '경주 탑승 안내 테스트';
   data.accounts = [
     { id: 'groom-account', side: 'groom', bank: '테스트은행', number: '111-222', holder: '조현범' },
     { id: 'bride-account', side: 'bride', bank: '테스트은행', number: '333-444', holder: '권주영' },
@@ -46,22 +45,21 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   await expect(page.locator('.invite-family-row').nth(1).locator('strong')).toHaveText('주영');
   expect(await page.locator('.invite-content-section').evaluateAll(elements => elements.map(element => element.getAttribute('data-section')))).toEqual(['invitation', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'shuttle', 'accounts']);
   for (const title of ['지하철', '버스', '자가용']) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-  await page.locator('.invite-other-maps summary').click();
-  await expect(page.getByRole('link', { name: '카카오맵 열기' })).toHaveAttribute('href', /map\.kakao\.com\/link\/to\/.*37\.3768838,127\.1043929/);
-  const daejeon = page.locator('.invite-shuttle-group').first();
-  await expect(daejeon.locator('p')).not.toBeVisible();
-  await daejeon.locator('summary').click();
-  await expect(daejeon.locator('p')).toHaveText('대전 탑승 안내 테스트');
+  await expect(page.getByRole('link', { name: '카카오맵', exact: true })).toHaveAttribute('href', 'kakaomap://route?ep=37.3768838,127.1043929&by=CAR');
+  const shuttle = page.locator('.invite-shuttle-group').first();
+  await expect(shuttle.locator('p')).not.toBeVisible();
+  await shuttle.locator('summary').click();
+  await expect(shuttle.locator('p')).toHaveText('경주 탑승 안내 테스트');
   await expect(page.locator('.invite-gallery-item')).toHaveCount(1);
   await expect(page.locator('.invite-shuttle-group')).toHaveCount(1);
-  await expect(page.locator('[data-section="shuttle"] summary').filter({ hasText: '경주 출발' })).toHaveCount(0);
+  await expect(page.locator('[data-section="shuttle"] summary').filter({ hasText: '대전 출발' })).toHaveCount(0);
   await expect(page.locator('.invite-account-group')).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('empty gallery and shuttle details do not add unfinished sections to the guest invitation', async ({ page }) => {
   const data = structuredClone(defaultWedding);
-  data.guestFeatures.shuttle.daejeon = ' \n ';
+  Object.assign(data.guestFeatures.shuttle, { daejeon: '이전 청첩장에 남은 대전 안내' });
   await publishFixture(page, data);
   await expect(page.locator('.invitation')).toBeVisible();
   await expect(page.locator('[data-section="gallery"]')).toHaveCount(0);

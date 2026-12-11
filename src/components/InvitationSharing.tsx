@@ -1,17 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import type { FontId, WeddingDesign } from '../lib/types';
 import { useInvitationButtonShape, useInvitationFont } from './InvitationFont';
 import { Check, Copy, Download, ExternalLink, Heart, LoaderCircle, MessageCircle, QrCode, Share2, X } from 'lucide-react';
 import { invitationQr, invitationQrSize, invitationUrl } from '../lib/sharing';
 import { copyText } from '../lib/utils';
+import { getShareThumbnailUrl } from '../lib/share-thumbnail';
+import { loadPublic } from '../lib/storage';
 import { loadKakaoSdk, shareKakaoInvitation } from '../lib/kakao-sharing';
 import { kakaoJavascriptKey as configuredKakaoJavascriptKey } from '../lib/integrations';
 import '../styles/sharing.css';
 
-interface SharingProps { names: string; variant?: 'guest' | 'admin'; localPreview?: boolean; kakaoJavascriptKey?: string; font?: FontId; buttonShape?: WeddingDesign['buttonShape'] }
+interface SharingProps { names: string; thumbnailUrl?: string; shareRevision?: string; children?: ReactNode; variant?: 'guest' | 'admin'; localPreview?: boolean; kakaoJavascriptKey?: string; font?: FontId; buttonShape?: WeddingDesign['buttonShape'] }
 
-export default function InvitationSharing({ names, variant = 'guest', localPreview = false, kakaoJavascriptKey: legacyKakaoKey = '', font, buttonShape }: SharingProps) {
+export default function InvitationSharing({ names, thumbnailUrl, shareRevision, children, variant = 'guest', localPreview = false, kakaoJavascriptKey: legacyKakaoKey = '', font, buttonShape }: SharingProps) {
   const invitationFont = useInvitationFont();
   const invitationButtonShape = useInvitationButtonShape();
   const [open, setOpen] = useState(false);
@@ -65,20 +68,36 @@ export default function InvitationSharing({ names, variant = 'guest', localPrevi
     }
   }
   async function shareKakao() {
-    if (kakaoJavascriptKey) {
-      try { await shareKakaoInvitation(kakaoJavascriptKey, names, url); return; }
-      catch { /* Keep device sharing and copying available if Kakao is unavailable. */ }
+    let revision = localPreview ? undefined : shareRevision;
+    if (kakaoJavascriptKey && !localPreview) {
+      try {
+        let cardNames = names;
+        let cardImage = thumbnailUrl;
+        if (variant === 'admin') {
+          // Ask as a guest so an unpublished edit or paused invitation never becomes a Kakao card.
+          revision = 'preparing';
+          const published = await loadPublic(true);
+          revision = published.updatedAt ?? undefined;
+          const { groom, bride, guestFeatures, coverPhoto, design } = published.data;
+          cardNames = `${groom.name} · ${bride.name}`;
+          cardImage = getShareThumbnailUrl(url, guestFeatures.sharing.thumbnailUrl, coverPhoto, design.coverStyle);
+        }
+        await shareKakaoInvitation(kakaoJavascriptKey, cardNames, url, cardImage);
+        return;
+      } catch { /* The public link can still be sent when a card is unavailable. */ }
     }
+    const previewLink = new URL(url);
+    if (revision) previewLink.searchParams.set('v', revision);
     if (navigator.share) {
       try {
         notify('공유창에서 카카오톡을 선택해 주세요.');
-        await navigator.share({ title: `${names}의 결혼식`, text: '소중한 당신을 초대합니다.', url });
+        await navigator.share(variant === 'admin' ? { title: '모바일 청첩장', url: previewLink.href } : { title: `${names}의 결혼식`, text: '소중한 당신을 초대합니다.', url });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
       }
     }
-    try { await copyText(url); notify('링크를 복사했어요. 카카오톡 대화창에 붙여넣어 전해 주세요.'); }
+    try { await copyText(previewLink.href); notify('링크를 복사했어요. 카카오톡 대화창에 붙여넣어 전해 주세요.'); }
     catch { notify('아래 청첩장 주소를 복사해 카카오톡으로 전해 주세요.'); setOpen(true); }
   }
   function download() {
@@ -99,9 +118,10 @@ export default function InvitationSharing({ names, variant = 'guest', localPrevi
             : <button type="button" className="wedding-share-button wedding-share-button--primary" onClick={() => void share()}><Share2 size={15} strokeWidth={1.4} />청첩장 공유하기</button>
           : <button type="button" className="wedding-share-button" onClick={() => void copy()}><Copy size={15} />링크 복사</button>}
         <button type="button" className="wedding-share-button wedding-share-button--qr" onClick={() => { setMessage(''); setOpen(true); }}><QrCode size={16} strokeWidth={1.4} />QR 코드 보기</button>
-        {variant === 'admin' && kakaoJavascriptKey && <button type="button" className="wedding-share-button wedding-share-button--kakao" onClick={() => void shareKakao()}><MessageCircle size={16} />카카오톡으로 공유</button>}
+        {variant === 'admin' && <button type="button" className="wedding-share-button wedding-share-button--kakao" onClick={() => void shareKakao()}><MessageCircle size={16} />카카오톡으로 공유</button>}
       </div>
       {variant === 'admin' && <p className="wedding-share-note">{publicationNote}</p>}
+      {children}
       {message && !open && <p className="wedding-share-feedback" role="status"><Check size={13} />{message}</p>}
     </div>
     {createPortal(<dialog className="wedding-share-dialog" data-invitation-font={font || invitationFont} data-button-shape={buttonShape || invitationButtonShape} ref={dialog} aria-labelledby={titleId} aria-describedby={descriptionId}
