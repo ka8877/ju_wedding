@@ -27,6 +27,7 @@ test('admins can drag photos on mobile and desktop and save the new order', asyn
   await page.getByRole('button', { name: '사진', exact: true }).click();
 
   const grid = page.locator('.editor-photo-grid');
+  await expect(grid).toHaveCSS('grid-template-columns', /^([\d.]+px ){2}[\d.]+px$/);
   const captions = grid.getByRole('textbox');
   const order = () => captions.evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
   const handle = (number: number) => grid.getByRole('button', { name: `${number}번 사진 끌어서 이동`, exact: true });
@@ -150,6 +151,13 @@ test('drafts, photo upload, place selection, publication and account copy work e
   await page.getByRole('list', { name: '네이버 검색 결과' }).getByRole('button', { name: address }).click();
   await expect(page.getByLabel('예식장 이름', { exact: true })).toHaveValue('테스트 예식장');
   await expect(page.getByLabel('홀 · 층', { exact: true })).toHaveValue('아산홀');
+  const subway = page.getByLabel('지하철 안내', { exact: true });
+  await subway.fill('정자역에서 도보 이동');
+  await subway.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(0, 3));
+  const bold = page.getByRole('button', { name: '지하철 안내 굵게', exact: true });
+  await bold.click();
+  await expect(subway).toHaveValue('**정자역**에서 도보 이동');
+
   await expect(page.getByLabel('주소', { exact: true })).toHaveValue(address);
   const venueMap = page.locator('.editor-venue-map');
   await expect(venueMap).toHaveAttribute('data-map-provider', 'naver');
@@ -169,6 +177,7 @@ test('drafts, photo upload, place selection, publication and account copy work e
   await expect(page.locator('.editor-notice')).toContainText('이 기기의 미리보기에 반영했어요');
   await page.goto('/');
   await expect(page.locator('.invitation')).toHaveAttribute('data-theme', 'rose');
+  await expect(page.locator('#location .invite-directions p strong')).toHaveText('정자역');
   await expect(page.locator('.invite-hero-date')).toHaveText('2027년 05월 22일 토요일');
   await expect(page.locator('.invite-hero-time')).toHaveText('오후 2시 30분');
   await expect(page.getByText('고린도전서 13:13')).toHaveCount(0);

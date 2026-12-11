@@ -128,7 +128,10 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   const photo = cover.locator('.invite-cover-image');
   const details = cover.locator('.invite-hero-date');
   const venue = cover.locator('.invite-hero-venue');
-  await expect(cover.locator('.invite-cover-date')).toHaveCount(0);
+  const topDate = cover.locator('.invite-cover-date');
+  const weekday = cover.locator('.invite-cover-weekday');
+  await expect(topDate).toHaveText('2027 / 02 / 20');
+  await expect(weekday).toHaveText('SATURDAY');
   await expect(names).toHaveText(/조현범\s*·\s*권주영/);
   expect((await cover.innerText()).match(/조현범/g)).toHaveLength(1);
   expect((await cover.innerText()).match(/권주영/g)).toHaveLength(1);
@@ -156,11 +159,11 @@ test('the public portrait cover fits the phone and shows the saved names, date a
     await page.setViewportSize({ width, height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(venue).toBeInViewport({ ratio: 1 });
-    const boxes = await Promise.all([photo, names, details, time, venue].map(element => element.boundingBox()));
+    const boxes = await Promise.all([topDate, weekday, photo, names, details, time, venue].map(element => element.boundingBox()));
     for (let i = 1; i < boxes.length; i++) {
       expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
     }
-    const imageBox = boxes[0]!;
+    const imageBox = boxes[2]!;
     expect(imageBox.x).toBeGreaterThan(0);
     expect(imageBox.x + imageBox.width).toBeLessThan(width);
     expect(imageBox.height).toBeGreaterThan(height * 0.52);
@@ -193,7 +196,7 @@ test('the bilingual invitation renders English and numbers in Crimson Pro and Ha
   await mockServer(page, { wedding });
   await page.goto('/');
   await expect(page.locator('main.invitation')).toHaveAttribute('data-font', 'gowun-crimson');
-  for (const selector of ['#our-invitation .invite-section-label', '.invite-countdown strong']) {
+  for (const selector of ['.invite-cover-date', '.invite-cover-weekday', '#our-invitation .invite-section-label', '.invite-countdown strong']) {
     const faces = await renderedFonts(page, selector);
     expect(faces.length, selector).toBeGreaterThan(0);
     expect(faces.every(family => family.includes('Crimson Pro')), selector).toBe(true);

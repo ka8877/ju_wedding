@@ -39,7 +39,7 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   await publishFixture(page, data);
   await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일');
   await expect(page.locator('.invite-hero-time')).toHaveText('낮 12시 30분');
-  await expect(page.locator('.invite-portrait-heading')).toHaveCount(0);
+  await expect(page.locator('.invite-portrait-heading')).toHaveText(/2027 \/ 02 \/ 20\s*SATURDAY/);
   await expect(page.locator('.invite-portrait-details .invite-korean-names')).toHaveCSS('font-weight', '700');
   await expect(page.locator('.invite-hero-venue')).toContainText('HD현대그룹 글로벌 R&D센터 아산홀');
   await expect(page.locator('.invite-family-row').first()).toContainText('조성진 · 이진용');

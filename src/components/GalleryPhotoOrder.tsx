@@ -30,6 +30,7 @@ function PhotoCard({ photo, index, count, disabled, onMove, onRemove, onCaption 
   >
     <div className="editor-photo-thumbnail">
       <img src={photo.url} alt={photo.alt} draggable={false} />
+      <span className="editor-photo-number">{String(number).padStart(2, '0')}</span>
       {count > 1 && <button
         type="button"
         className="editor-photo-drag"
@@ -43,7 +44,6 @@ function PhotoCard({ photo, index, count, disabled, onMove, onRemove, onCaption 
       </button>}
     </div>
     <div className="editor-photo-controls">
-      <span>{String(number).padStart(2, '0')}</span>
       <button type="button" aria-label={`${number}번 사진 앞으로 이동`} disabled={index === 0} onClick={() => onMove(index, index - 1)}><ArrowUp size={15} /></button>
       <button type="button" aria-label={`${number}번 사진 뒤로 이동`} disabled={number === count} onClick={() => onMove(index, index + 1)}><ArrowDown size={15} /></button>
       <button type="button" aria-label={`${number}번 사진 삭제`} onClick={() => onRemove(photo.id)}><Trash2 size={15} /></button>
