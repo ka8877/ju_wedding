@@ -8,6 +8,7 @@ test.setTimeout(60_000);
 
 const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWP4+vrOfwAJUQO8AaEsBQAAAABJRU5ErkJggg==';
 const typefaces: Record<FontId, string> = {
+  'gowun-crimson': 'Crimson Pro Variable',
   serif: 'Noto Serif KR', sans: 'Noto Sans KR', romantic: 'Gowun Batang',
   myeongjo: 'Nanum Myeongjo', handwriting: 'Nanum Pen Script', 'clear-handwriting': 'Gaegu',
 };
@@ -85,7 +86,7 @@ test('every typeface reaches the whole invitation and its portaled guest control
       await expect(main).toHaveAttribute('data-invitation-font', choice.id);
       await page.evaluate(async () => { await document.fonts.ready; });
       // These were independently hard-coded families before global application.
-      const selectors = ['.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-actions .invite-map-label'];
+      const selectors = ['.invite-cover-date', '.invite-korean-names span', '.invite-hero-venue', '.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-actions .invite-map-label'];
       for (const selector of selectors) await expectFont(main.locator(selector).first(), typefaces[choice.id]);
       await expectFont(page.locator('.invite-music-player:not(.invite-music-player--preview) .invite-music-toggle > span'), typefaces[choice.id]);
 

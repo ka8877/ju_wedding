@@ -5,7 +5,7 @@ export const sectionLabels: Record<SectionId, string> = {
 };
 export const sectionIds: SectionId[] = ['invitation', 'gallery', 'calendar', 'rsvp', 'snap', 'location', 'accounts', 'blessing'];
 export const defaultDesign: WeddingDesign = {
-  template: 'garden', font: 'serif', background: 'plain', fontSize: 'normal', accentColor: '',
+  template: 'garden', font: 'gowun-crimson', background: 'plain', fontSize: 'normal', accentColor: '',
   lineSpacing: 'normal', letterSpacing: 'normal', sectionSpacing: 'normal', bodyAlignment: 'center', buttonShape: 'soft', galleryGap: 'normal',
   heroTitle: 'With you,\nalways.', heroSubtitle: '함께여서, 더 아름다운 날', closingTitle: '',
   photoShape: 'arch', coverStyle: 'auto', coverLayout: 'portrait', photoPosition: 50, photoPositionX: 50, galleryLayout: 'mosaic', showDecoration: true,
@@ -29,7 +29,7 @@ export function getPalette(theme: ThemeId) {
   return palettes.find(palette => palette.id === theme) ?? palettes[0];
 }
 export const templates: { id: TemplateId; name: string; tag: string; description: string; theme: ThemeId; font: WeddingDesign['font']; photoShape: WeddingDesign['photoShape']; title: string; subtitle: string }[] = [
-  { id: 'garden', name: '보태니컬 가든', tag: 'NATURAL', description: '꽃과 아치로 여는 자연스러운 초대', theme: 'olive', font: 'serif', photoShape: 'arch', title: 'With you,\nalways.', subtitle: '함께여서, 더 아름다운 날' },
+  { id: 'garden', name: '보태니컬 가든', tag: 'NATURAL', description: '꽃과 아치로 여는 자연스러운 초대', theme: 'olive', font: 'gowun-crimson', photoShape: 'arch', title: 'With you,\nalways.', subtitle: '함께여서, 더 아름다운 날' },
   { id: 'editorial', name: '에디토리얼', tag: 'MINIMAL', description: '큰 타이포와 여백, 우리의 웨딩 매거진', theme: 'ivory', font: 'sans', photoShape: 'rectangle', title: 'Our next\nchapter.', subtitle: '우리의 다음 페이지에 초대합니다' },
   { id: 'photo', name: '시네마틱 러브', tag: 'PHOTO', description: '한 장의 사진으로 시작하는 영화 같은 날', theme: 'sand', font: 'romantic', photoShape: 'rectangle', title: 'You are\nmy forever.', subtitle: '가장 아름다운 장면은, 당신과 함께' },
   { id: 'classic', name: '타임리스 클래식', tag: 'ELEGANT', description: '정갈한 테두리와 모노그램의 품격', theme: 'sand', font: 'serif', photoShape: 'oval', title: 'To love,\nfor a lifetime.', subtitle: '평생을 함께할 소중한 약속' },
@@ -37,6 +37,7 @@ export const templates: { id: TemplateId; name: string; tag: string; description
   { id: 'letter', name: '디어 마이 러브', tag: 'LETTER', description: '손편지처럼 따뜻하고 담백한 초대', theme: 'peach', font: 'romantic', photoShape: 'rectangle', title: 'Dear you,\nwith love.', subtitle: '소중한 당신에게 전하는, 우리의 편지' },
 ];
 export const fonts: { id: FontId; name: string; sample: string; description: string }[] = [
+  { id: 'gowun-crimson', name: '고운돋움 · Crimson Pro', sample: '우리의 봄, 2027', description: '한글은 고운돋움, 영문과 숫자는 Crimson Pro' },
   { id: 'serif', name: '단아한 명조', sample: '서로의 봄이 되어', description: '차분하고 정갈한 문장' },
   { id: 'sans', name: '깔끔한 고딕', sample: '오늘부터, 우리', description: '간결하고 또렷한 문장' },
   { id: 'romantic', name: '로맨틱 레터', sample: 'Love, always.', description: '편지처럼 서정적인 문장' },

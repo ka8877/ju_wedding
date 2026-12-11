@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { expect, test } from '../e2e/helpers';
+import { renderedFonts } from '../e2e/rendered-fonts';
 import type { Page } from '@playwright/test';
 import { defaultWedding } from '../../src/lib/defaults';
 import type { WeddingData } from '../../src/lib/types';
@@ -131,13 +132,6 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   await expect(page.locator('#location .invite-shuttle-direction')).toContainText(wedding.guestFeatures.shuttle.gyeongju);
   await expect(page.locator('main.invitation')).not.toContainText(/BE OUR GUEST|WITH LOVE/i);
   await page.evaluate(() => document.fonts.ready);
-  for (const text of [topDate, names.locator('span').first(), details.locator('time'), venue]) {
-    await expect(text).toHaveCSS('font-family', /^["']?Gowun Dodum["']?,/);
-  }
-  const loadedFonts = await page.evaluate(async () =>
-    (await document.fonts.load('16px "Gowun Dodum"', '조현범권주영2027년토요일')).map(font => font.status));
-  expect(loadedFonts.length).toBeGreaterThan(0);
-  expect(loadedFonts.every(status => status === 'loaded')).toBe(true);
 
   for (const [width, height] of [[320, 568], [390, 844], [402, 829]]) {
     await page.setViewportSize({ width, height });
@@ -171,6 +165,35 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   expect(await photoGeometry()).toEqual(beforeScroll);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   expect(await photoGeometry()).toEqual(beforeScroll);
+});
+
+test('the bilingual invitation renders English and numbers in Crimson Pro and Hangul in Gowun Dodum', async ({ page }) => {
+  const wedding = data();
+  wedding.guestFeatures.opening.enabled = false;
+  await page.clock.setFixedTime(new Date('2027-02-15T09:00:00+09:00'));
+  await mockServer(page, { wedding });
+  await page.goto('/');
+  await expect(page.locator('main.invitation')).toHaveAttribute('data-font', 'gowun-crimson');
+  for (const selector of ['.invite-cover-date', '#our-invitation .invite-section-label', '.invite-countdown strong']) {
+    const faces = await renderedFonts(page, selector);
+    expect(faces.length, selector).toBeGreaterThan(0);
+    expect(faces.every(family => family.includes('Crimson Pro')), selector).toBe(true);
+  }
+  for (const selector of ['.invite-korean-names > span:first-child', '#our-invitation h2', '.invite-letter-copy']) {
+    expect(await renderedFonts(page, selector), selector).toContain('Gowun Dodum');
+  }
+  const mixedDate = await renderedFonts(page, '.invite-hero-date time');
+  expect(mixedDate).toContain('Gowun Dodum');
+  expect(mixedDate.some(family => family.includes('Crimson Pro'))).toBe(true);
+
+  await page.getByRole('button', { name: '참석 여부 전하기', exact: true }).click();
+  expect(await renderedFonts(page, '.guest-dialog[open] h2')).toContain('Gowun Dodum');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'QR 코드 보기', exact: true }).click();
+  expect(await renderedFonts(page, '.wedding-share-dialog[open] h2')).toContain('Gowun Dodum');
+  const urlFonts = await renderedFonts(page, '.wedding-share-dialog[open] .wedding-share-url');
+  expect(urlFonts.length).toBeGreaterThan(0);
+  expect(urlFonts.every(family => family.includes('Crimson Pro'))).toBe(true);
 });
 
 test('real guest API calls deliver side-specific responses and show only a confirmed private receipt', async ({ page }) => {

@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from 'react';
-import '@fontsource/gowun-dodum/400.css';
 import { ceremonyDayTime } from '../lib/ceremony-date';
 import type { WeddingData } from '../lib/types';
 

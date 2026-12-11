@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Heart, MapPin, MessageCircle, Phone, X } from 'lucide-react';
 import type { SectionId, WeddingData } from '../lib/types';
@@ -77,8 +77,21 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const galleryPhotos = galleryExpanded ? data.photos : data.photos.slice(0, galleryLimit);
 
   useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 60_000);
-    return () => { clearInterval(interval); clearTimeout(toastTimer.current); };
+    let tick: ReturnType<typeof setTimeout>;
+    // The ceremony starts on a whole minute. Update there, including after a guest returns to the tab.
+    function refreshClock() {
+      clearTimeout(tick);
+      const timestamp = Date.now();
+      setNow(timestamp);
+      tick = setTimeout(refreshClock, 60_000 - (timestamp % 60_000));
+    }
+    refreshClock();
+    document.addEventListener('visibilitychange', refreshClock);
+    return () => {
+      clearTimeout(tick);
+      clearTimeout(toastTimer.current);
+      document.removeEventListener('visibilitychange', refreshClock);
+    };
   }, []);
 
   useEffect(() => {
@@ -118,13 +131,12 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   }
 
 
-  const remaining = eventMillis ? eventMillis - now : 0;
+  const remainingMinutes = eventMillis === undefined ? 0 : Math.max(0, Math.ceil((eventMillis - now) / 60_000));
+  const days = Math.floor(remainingMinutes / 1440);
+  const hours = Math.floor(remainingMinutes / 60) % 24;
+  const minutes = remainingMinutes % 60;
   const koreanToday = new Date(now).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
-  const calendarDays = date ? Math.round((Date.parse(`${data.date}T00:00:00+09:00`) - Date.parse(`${koreanToday}T00:00:00+09:00`)) / 86_400_000) : 0;
-  const dayBadge = calendarDays === 0 ? 'D-DAY' : calendarDays > 0 ? `D-${calendarDays}` : `D+${Math.abs(calendarDays)}`;
-  const days = Math.max(0, Math.floor(remaining / 86_400_000));
-  const hours = Math.max(0, Math.floor(remaining / 3_600_000) % 24);
-  const minutes = Math.max(0, Math.floor(remaining / 60_000) % 60);
+  const calendarDays = date ? Math.round((Date.parse(data.date) - Date.parse(koreanToday)) / 86_400_000) : 0;
   const dateParts = data.date.split('-').map(Number);
   const year = dateParts[0];
   const month = dateParts[1];
@@ -191,14 +203,23 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
         {hasContacts && <button className="invite-outline-button" onClick={() => setContactOpen(true)}><Phone size={14} strokeWidth={1.4} />축하의 연락 전하기</button>}
       </section>),
     calendar: (date && <section data-section="calendar" className="invite-section invite-calendar-section invite-reveal invite-content-section">
-        <h2 className="invite-calendar-title">{String(year)}<span>.</span>{String(month).padStart(2, '0')}<span>.</span>{String(day).padStart(2, '0')}</h2>
+        <h2 className="invite-calendar-title"><time dateTime={data.date}>{data.date.replaceAll('-', '.')}</time></h2>
         <p className="invite-subtitle">{ceremonyDayTime(date, data.time)}</p>
-        <span className="invite-day-badge" aria-label={`결혼식 ${dayBadge}`}><Heart size={10} fill="currentColor" />{dayBadge}</span>
         <div className="invite-calendar" aria-label={`${year}년 ${month}월 달력`}>
           <div className="invite-calendar-row invite-calendar-weekdays">{weekdays.map((weekday, i) => <span key={weekday} className={i === 0 ? 'is-sunday' : ''}>{weekday}</span>)}</div>
           <div className="invite-calendar-grid">{Array.from({ length: firstDay }, (_, i) => <span key={`blank-${i}`} />)}{Array.from({ length: daysInMonth }, (_, i) => <span key={i + 1} className={`${i + 1 === day ? 'is-wedding-day' : ''} ${(firstDay + i) % 7 === 0 ? 'is-sunday' : ''}`} aria-label={i + 1 === day ? `${i + 1}일, 결혼식` : undefined}><span>{i + 1}</span></span>)}</div>
         </div>
-        {!hasTime ? <p className="invite-countdown-note">예식 시간은 추후 안내드릴게요.</p> : remaining > 0 ? <><div className="invite-countdown"><div><strong>{String(days).padStart(2, '0')}</strong><span>일</span></div><i aria-hidden="true">:</i><div><strong>{String(hours).padStart(2, '0')}</strong><span>시간</span></div><i aria-hidden="true">:</i><div><strong>{String(minutes).padStart(2, '0')}</strong><span>분</span></div></div><p className="invite-countdown-note">{calendarDays > 0 ? <>두 사람이 하나 되는 날까지 <strong>{calendarDays}일</strong></> : '오늘, 두 사람이 하나 되는 소중한 날입니다.'}</p></> : <p className="invite-countdown-note">우리의 시작을 함께 축복해 주셔서 감사합니다.</p>}
+        {!hasTime ? <p className="invite-countdown-note">예식 시간은 추후 안내드릴게요.</p> : remainingMinutes > 0 ? <>
+          <div className="invite-countdown" role="timer" aria-label={`예식까지 ${days}일 ${hours}시간 ${minutes}분`}>
+            {([['DAYS', days], ['HOURS', hours], ['MIN', minutes]] as const).map(([label, value], index) => (
+              <Fragment key={label}>
+                {index > 0 && <i aria-hidden="true">:</i>}
+                <div aria-hidden="true"><span lang="en">{label}</span><strong>{String(value).padStart(2, '0')}</strong></div>
+              </Fragment>
+            ))}
+          </div>
+          <p className="invite-countdown-note">{calendarDays > 0 ? <>두 사람이 하나 되는 날까지 <strong>{calendarDays}일</strong> 남았습니다.</> : '오늘, 두 사람이 하나 되는 소중한 날입니다.'}</p>
+        </> : <p className="invite-countdown-note">우리의 시작을 함께 축복해 주셔서 감사합니다.</p>}
         {hasTime && <InvitationCalendarSave data={data} />}
       </section>),
     gallery: (<section data-section="gallery" id="our-moments" className="invite-section invite-gallery-section invite-reveal invite-content-section">

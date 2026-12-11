@@ -4,6 +4,23 @@ import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { publicSupabaseConfig } from '../../src/lib/public-config';
+import { ceremonyDayTime } from '../../src/lib/ceremony-date';
+import { defaultDesign } from '../../src/lib/design';
+import { getVenueStation } from '../../src/lib/venue-map';
+import type { Venue, WeddingDesign } from '../../src/lib/types';
+import { renderedFonts } from '../e2e/rendered-fonts';
+
+interface PublishedSettings {
+  groom: string;
+  bride: string;
+  date: string;
+  time: string;
+  venue: Venue;
+  font: WeddingDesign['font'] | null;
+  fontSize: WeddingDesign['fontSize'] | null;
+  hidden: WeddingDesign['hiddenSections'] | null;
+  opening: boolean | null;
+}
 
 const { PNG } = createRequire(import.meta.url)('pngjs') as {
   PNG: { sync: { read: (bytes: Buffer) => { width: number; height: number; data: Uint8Array } } };
@@ -15,11 +32,18 @@ function redact(value: string) {
 
 test('the deployed site respects guest access and serves the published invitation when open', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  const visibility = await page.request.post(`${publicSupabaseConfig.url}/rest/v1/rpc/get_published_wedding?select=updated_at`, {
+  const visibility = await page.request.post(`${publicSupabaseConfig.url}/rest/v1/rpc/get_published_wedding`, {
+    params: { select: [
+      'groom:data->groom->>name', 'bride:data->bride->>name', 'date:data->>date', 'time:data->>time',
+      'venue:data->venue', 'font:data->design->>font', 'fontSize:data->design->>fontSize',
+      'hidden:data->design->hiddenSections', 'opening:data->guestFeatures->opening->enabled',
+    ].join(',') },
     headers: { apikey: publicSupabaseConfig.key }, data: {},
   });
-  if (visibility.status() === 423) {
-    expect(await visibility.json()).toMatchObject({ code: 'PT423', message: 'invitation_paused' });
+  expect([200, 423]).toContain(visibility.status());
+  const settings: PublishedSettings | undefined = visibility.ok() ? (await visibility.json())[0] : undefined;
+  if (!settings) {
+    if (visibility.status() === 423) expect(await visibility.json()).toMatchObject({ code: 'PT423', message: 'invitation_paused' });
     await page.goto('/');
     await expect(page.getByRole('heading', { name: '서비스 준비 중', exact: true })).toBeVisible();
     await expect(page.locator('.invitation, .invite-opening, .venue-map, .admin-app')).toHaveCount(0);
@@ -30,7 +54,7 @@ test('the deployed site respects guest access and serves the published invitatio
     await expect(page.locator('.admin-app')).toHaveCount(0);
     return;
   }
-  expect(visibility.status()).toBe(200);
+  const openingEnabled = settings.opening ?? true;
   const events: { kind: string; message: string }[] = [];
   const isMapHost = (value: string) => {
     try { return /(?:^|\.)(?:naver\.com|pstatic\.net)$/.test(new URL(value).hostname); }
@@ -51,7 +75,7 @@ test('the deployed site respects guest access and serves the published invitatio
   });
   const map = page.locator('[data-section="location"] .venue-map');
   try {
-    await page.addInitScript(() => {
+    if (openingEnabled) await page.addInitScript(() => {
       const proof = { started: 0, ended: 0, maxVideoTime: 0, duration: 0, decodedFrame: false, filmEnded: false, nameRevealTime: 0, media: '' };
       (window as Window & { invitationOpeningProof?: typeof proof }).invitationOpeningProof = proof;
       const sample = () => {
@@ -77,12 +101,17 @@ test('the deployed site respects guest access and serves the published invitatio
     // Use the actual shared URL and reload the same tab, including with the
     // browser's reduced-motion preference. A forced replay query would conceal
     // either automatic bypass of the requested full entrance.
-    for (const visit of ['initial', 'reload', 'reduced-motion'] as const) {
+    const visits = openingEnabled ? ['initial', 'reload', 'reduced-motion'] : ['initial'];
+    for (const visit of visits) {
       if (visit === 'reduced-motion') await page.emulateMedia({ reducedMotion: 'reduce' });
       if (visit === 'initial') await page.goto('/', { waitUntil: 'domcontentloaded' });
       else await page.reload({ waitUntil: 'domcontentloaded' });
       expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(visit === 'reduced-motion');
       await expect(page.locator('#wedding-title')).toBeVisible();
+      if (!openingEnabled) {
+        await expect(page.locator('.invite-opening')).toHaveCount(0);
+        continue;
+      }
       await expect(page.locator('.invite-opening')).toBeVisible();
       await expect(page.locator('.invite-opening-door, .invite-opening-seal')).toHaveCount(0);
       await expect.poll(() => page.locator('video.invite-opening-film').evaluate(element => (element as HTMLVideoElement).currentTime), { timeout: 16_000 }).toBeGreaterThanOrEqual(8.2);
@@ -101,50 +130,83 @@ test('the deployed site respects guest access and serves the published invitatio
       expect(proof!.nameRevealTime).toBeGreaterThanOrEqual(7.4);
       console.log(`Production entrance proof (${visit}):`, JSON.stringify(proof));
     }
-    await expect(page.locator('.invite-closing-names')).toContainText('조현범');
-    await expect(page.locator('.invite-closing-names')).toContainText('권주영');
-    const fontFamilies: Record<string, string> = { serif: 'Noto Serif KR', sans: 'Noto Sans KR', romantic: 'Gowun Batang', myeongjo: 'Nanum Myeongjo', handwriting: 'Nanum Pen Script', 'clear-handwriting': 'Gaegu' };
-    const selectedFont = (await page.locator('.invitation').getAttribute('data-font'))!;
+    const invitation = page.locator('.invitation');
+    await expect(invitation.locator('.invite-closing-names')).toContainText(settings.groom);
+    await expect(invitation.locator('.invite-closing-names')).toContainText(settings.bride);
+    const fontFamilies: Record<string, string> = {
+      'gowun-crimson': 'Gowun Dodum', serif: 'Noto Serif KR', sans: 'Noto Sans KR', romantic: 'Gowun Batang',
+      myeongjo: 'Nanum Myeongjo', handwriting: 'Nanum Pen Script', 'clear-handwriting': 'Gaegu',
+    };
+    const selectedFont = settings.font ?? defaultDesign.font;
+    await expect(invitation).toHaveAttribute('data-font', selectedFont);
     const expectedFamily = fontFamilies[selectedFont];
     expect(expectedFamily).toBeTruthy();
-    const portrait = page.locator('.invite-portrait-main');
-    if (await portrait.count()) {
-      await expect(portrait.locator('.invite-korean-names span').first()).toHaveCSS('font-family', /Gowun Dodum/);
-      await expect(portrait.locator('.invite-hero-date')).toHaveCSS('font-family', /Gowun Dodum/);
-    } else {
-      await expect(page.locator('.invite-hero-date')).toHaveCSS('font-family', new RegExp(expectedFamily));
-    }
-    await expect(page.locator('.invite-hero nav')).toHaveCount(0);
-    for (const selector of ['.invite-letter-copy', '.invite-calendar-grid > span', '.invite-outline-button', '.invite-closing-names', '.invite-music-toggle']) {
-      const text = page.locator(selector).first();
+    const handwritten = selectedFont === 'handwriting' || selectedFont === 'clear-handwriting';
+    await expect(invitation.locator('.invite-hero nav')).toHaveCount(0);
+    for (const selector of ['.invite-korean-names span', '.invite-hero-date', '.invite-letter-copy', '.invite-calendar-grid > span', '.invite-outline-button', '.invite-closing-names', '.invite-music-toggle']) {
+      const text = invitation.locator(selector).first();
       if (await text.count()) expect(await text.evaluate(element => getComputedStyle(element).fontFamily)).toContain(expectedFamily);
     }
-    console.log('Production typography proof:', JSON.stringify({ selectedFont, family: expectedFamily, bodyDateButtons: true }));
-    await page.screenshot({ path: testInfo.outputPath('invitation-mobile.png') });
-    await page.locator('[data-section="location"]').scrollIntoViewIfNeeded();
-    await expect(map).toHaveAttribute('data-map-provider', 'naver');
-    await expect(map).toHaveAttribute('data-map-state', 'ready', { timeout: 25_000 });
-    await expect(map.getByRole('region')).toBeVisible();
-    await expect.poll(() => map.evaluate(element => [...element.querySelectorAll('img')].some(image => {
-      return image.complete && image.naturalWidth >= 128 && image.naturalHeight >= 128
-        && /(?:naver\.com|pstatic\.net)/.test(image.src) && !/logo|marker|control/i.test(image.src);
-    })), { timeout: 15_000, message: 'At least one real Naver tile must load; an empty ready container is insufficient.' }).toBe(true);
-    await expect(page.locator('[data-section="location"] .invite-venue-name')).toHaveText('HD현대글로벌R&D센터');
-    await expect(map.locator('.venue-map-pin--venue')).toBeVisible();
-    const frameBox = (await map.getByRole('region').boundingBox())!;
-    const pinDot = (await map.locator('.venue-map-pin--venue .venue-map-pin-dot').boundingBox())!;
-    expect(Math.abs(frameBox.width - frameBox.height)).toBeLessThan(2);
-    expect(Math.abs(pinDot.x + pinDot.width / 2 - (frameBox.x + frameBox.width / 2))).toBeLessThan(8);
-    expect(Math.abs(pinDot.y + pinDot.height - (frameBox.y + frameBox.height / 2))).toBeLessThan(8);
-    await expect(map.getByRole('link', { name: '정자역 정보' })).toBeVisible();
-    if (selectedFont === 'handwriting' || selectedFont === 'clear-handwriting') {
-      const action = page.getByRole('link', { name: '네이버지도', exact: true });
-      const label = action.locator('.invite-map-label');
-      expect(await label.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(selectedFont === 'handwriting' ? 19 : 17);
-      expect(await label.evaluate(element => getComputedStyle(element).fontFamily)).toContain(expectedFamily);
-      console.log('Production map-label readability proof: selected handwritten family and readable label sizes.');
+
+    const calendar = invitation.locator('[data-section="calendar"]');
+    const showCalendar = Boolean(settings.date) && !settings.hidden?.includes('calendar');
+    await expect(calendar).toHaveCount(showCalendar ? 1 : 0);
+    if (showCalendar) {
+      const size = settings.fontSize ?? defaultDesign.fontSize;
+      const scale = { small: .9, normal: 1, large: 1.16 }[size];
+      const date = calendar.locator('.invite-calendar-title time');
+      const time = calendar.locator('.invite-subtitle');
+      await expect(date).toHaveAttribute('datetime', settings.date);
+      await expect(date).toHaveText(settings.date.replaceAll('-', '.'));
+      await expect(time).toHaveText(ceremonyDayTime(new Date(`${settings.date}T12:00:00+09:00`), settings.time));
+      if (!handwritten) {
+        expect(await date.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(20 * scale);
+        expect(await time.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(14 * scale);
+      }
+      await expect(calendar.locator('.invite-day-badge')).toHaveCount(0);
+      if (selectedFont === 'gowun-crimson') {
+        expect(await renderedFonts(page, '.invite-calendar-title time')).toContainEqual(expect.stringMatching(/Crimson Pro/));
+        expect(await renderedFonts(page, '.invite-calendar-section .invite-subtitle')).toContainEqual(expect.stringMatching(/Gowun Dodum/));
+      }
     }
-    await page.locator('[data-section="location"]').screenshot({ path: testInfo.outputPath('naver-map.png') });
+    if (selectedFont === 'gowun-crimson') {
+      const mixedLabelFonts = await renderedFonts(page, '.wedding-share-button--qr');
+      expect(mixedLabelFonts).toEqual(expect.arrayContaining([expect.stringMatching(/Crimson Pro/), expect.stringMatching(/Gowun Dodum/)]));
+    }
+    await page.screenshot({ path: testInfo.outputPath('invitation-mobile.png') });
+    const location = invitation.locator('[data-section="location"]');
+    const showLocation = !settings.hidden?.includes('location');
+    await expect(location).toHaveCount(showLocation ? 1 : 0);
+    const showMap = showLocation && Boolean(settings.venue.name || settings.venue.address);
+    await expect(map).toHaveCount(showMap ? 1 : 0);
+    if (showMap) {
+      await location.scrollIntoViewIfNeeded();
+      await expect(map).toHaveAttribute('data-map-provider', 'naver');
+      await expect(map).toHaveAttribute('data-map-state', 'ready', { timeout: 25_000 });
+      await expect(map.getByRole('region')).toBeVisible();
+      await expect.poll(() => map.evaluate(element => [...element.querySelectorAll('img')].some(image => {
+        return image.complete && image.naturalWidth >= 128 && image.naturalHeight >= 128
+          && /(?:naver\.com|pstatic\.net)/.test(image.src) && !/logo|marker|control/i.test(image.src);
+      })), { timeout: 15_000, message: 'At least one real Naver tile must load; an empty ready container is insufficient.' }).toBe(true);
+      await expect(location.locator('.invite-venue-name')).toHaveText(settings.venue.name);
+      await expect(map.locator('.venue-map-pin--venue')).toBeVisible();
+      const frameBox = (await map.getByRole('region').boundingBox())!;
+      const pinDot = (await map.locator('.venue-map-pin--venue .venue-map-pin-dot').boundingBox())!;
+      expect(Math.abs(frameBox.width - frameBox.height)).toBeLessThan(2);
+      expect(Math.abs(pinDot.x + pinDot.width / 2 - (frameBox.x + frameBox.width / 2))).toBeLessThan(8);
+      expect(Math.abs(pinDot.y + pinDot.height - (frameBox.y + frameBox.height / 2))).toBeLessThan(8);
+      const station = getVenueStation(settings.venue);
+      if (station) await expect(map.getByRole('link', { name: `${station.name} 정보` })).toBeVisible();
+      else await expect(map.locator('.venue-map-station')).toHaveCount(0);
+      if (handwritten) {
+        const action = page.getByRole('link', { name: '네이버지도', exact: true });
+        const label = action.locator('.invite-map-label');
+        expect(await label.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(selectedFont === 'handwriting' ? 19 : 17);
+        expect(await label.evaluate(element => getComputedStyle(element).fontFamily)).toContain(expectedFamily);
+        console.log('Production map-label readability proof: selected handwritten family and readable label sizes.');
+      }
+      await location.screenshot({ path: testInfo.outputPath('naver-map.png') });
+    }
     await page.getByRole('button', { name: 'QR 코드 보기', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: '마음을 담은 초대' });
     expect(await dialog.getByRole('heading').evaluate(element => getComputedStyle(element).fontFamily)).toContain(expectedFamily);

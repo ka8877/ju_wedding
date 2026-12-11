@@ -192,9 +192,32 @@ test('music waits for a tap and stops when paused or the page becomes hidden', a
   await expect.poll(() => page.evaluate(() => (window as Window & { weddingAudioContexts?: AudioContext[] }).weddingAudioContexts?.[1].state)).toBe('closed');
 });
 
-test('the Korean wedding day is D-DAY even before the ceremony starts', async ({ page }) => {
+test('the calendar shows the Korean wedding day and a legible three-part timer before the ceremony', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
   await page.clock.setFixedTime(new Date('2027-02-20T11:00:00+09:00'));
-  await page.goto('/');
-  await expect(page.locator('.invite-day-badge')).toHaveText('D-DAY');
-  await expect(page.locator('.invite-countdown-note')).toHaveText('오늘, 두 사람이 하나 되는 소중한 날입니다.');
+  await page.goto('/#our-invitation');
+  const calendar = page.locator('[data-section="calendar"]');
+  await expect(calendar.locator('.invite-calendar-title')).toHaveText('2027.02.20');
+  await expect(calendar.locator('.invite-calendar-title')).toHaveCSS('font-size', '20px');
+  await expect(calendar.locator('.invite-subtitle')).toHaveText('토요일 낮 12시 30분');
+  await expect(calendar.locator('.invite-subtitle')).toHaveCSS('font-size', '14px');
+  await expect(calendar.locator('.invite-day-badge')).toHaveCount(0);
+  await expect(calendar).not.toContainText('D-DAY');
+  await expect(calendar.locator('.is-wedding-day')).toHaveAccessibleName('20일, 결혼식');
+  const timer = calendar.getByRole('timer');
+  await expect(timer).toBeVisible();
+  await expect(timer).toHaveAccessibleName('예식까지 0일 1시간 30분');
+  await expect(timer.locator('strong')).toHaveText(['00', '01', '30']);
+  await expect(timer.locator('strong').first()).toHaveCSS('font-size', '21px');
+  const labels = timer.getByText(/^(DAYS|HOURS|MIN)$/);
+  await expect(labels).toHaveText(['DAYS', 'HOURS', 'MIN']);
+  const numbers = await timer.locator('strong').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
+  const captions = await labels.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
+  for (const [i, number] of numbers.entries()) {
+    expect(captions[i].bottom).toBeLessThanOrEqual(number.top + 1);
+    expect(number.top).toBe(numbers[0].top);
+    if (i) expect(number.left).toBeGreaterThan(numbers[i - 1].right);
+  }
+  await expect(calendar.locator('.invite-countdown-note')).toHaveText('오늘, 두 사람이 하나 되는 소중한 날입니다.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
