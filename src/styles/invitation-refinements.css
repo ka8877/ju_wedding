@@ -72,6 +72,8 @@
 .invite-venue-map .venue-map-status:not([role='status']) { margin-inline: var(--location-inset); }
 .invitation .invite-directions h4 { font-size: calc(14px * var(--invite-copy-scale)); }
 .invitation .invite-directions p { font-size: calc(14px * var(--invite-copy-scale)); }
+.invite-shuttle-direction p + div { margin-top: 12px; }
+.invite-shuttle-direction button:disabled { opacity: .6; }
 .invitation .invite-account-group summary { font-size: calc(14px * var(--invite-copy-scale)); }
 .invitation .invite-account strong { font-size: calc(14px * var(--invite-copy-scale)); }
 .invitation .invite-closing { padding-block: 58px 32px; }

@@ -27,7 +27,7 @@ describe('Juyoung’s confirmed event preferences', () => {
     expect(defaultGuestFeatures.music).toMatchObject({ enabled: true, source: 'builtin', url: '' });
     expect(defaultGuestFeatures.gallery.collapsedRows).toBe(3);
     expect(defaultGuestFeatures.snap.openDate).toBe('2027-02-20');
-    expect(defaultGuestFeatures.shuttle).toMatchObject({ gyeongju: '' });
+    expect(defaultGuestFeatures.shuttle).toMatchObject({ enabled: true, registrationEnabled: true, gyeongju: '' });
     expect(defaultGuestFeatures.rsvp.note).toBe('결혼식 일주일 전까지 확인 연락드리겠습니다.');
     expect(isWeddingData(defaultWedding)).toBe(true);
   });
@@ -61,6 +61,28 @@ describe('Juyoung’s confirmed event preferences', () => {
     expect(normalizeWedding(legacy).guestFeatures.shuttle).toEqual({
       ...defaultGuestFeatures.shuttle, gyeongju: '경주 탑승 장소',
     });
+  });
+
+  it.each([
+    { guide: true, hidden: false, explicit: undefined, expected: true },
+    { guide: false, hidden: false, explicit: undefined, expected: false },
+    { guide: true, hidden: true, explicit: undefined, expected: false },
+    { guide: true, hidden: false, explicit: false, expected: false },
+    { guide: false, hidden: false, explicit: true, expected: true },
+    { guide: true, hidden: true, explicit: true, expected: true },
+  ])('keeps the shuttle registration setting across old and new backups %j', ({ guide, hidden, explicit, expected }) => {
+    const raw = {
+      ...defaultWedding,
+      guestFeatures: { ...defaultWedding.guestFeatures, shuttle: {
+        enabled: guide, title: '경주 출발', gyeongju: '', ...(explicit === undefined ? {} : { registrationEnabled: explicit }),
+      } },
+      design: { ...defaultWedding.design, hiddenSections: hidden ? ['shuttle'] : [] },
+    };
+    const restored = normalizeWedding(raw);
+    expect(restored.guestFeatures.shuttle).toEqual({
+      enabled: guide && !hidden, registrationEnabled: expected, title: '경주 출발', gyeongju: '',
+    });
+    expect(normalizeWedding(JSON.parse(JSON.stringify(restored)))).toEqual(restored);
   });
 
   it('preserves custom event information and custom section ordering on migration', () => {
@@ -116,7 +138,7 @@ describe('Juyoung’s confirmed event preferences', () => {
     { music: { url: 'https://user:password@example.test/song.mp3' } },
     { gallery: { collapsedRows: 2.5 } }, { gallery: { collapsedRows: 7 } },
     { snap: { openDate: '2027-02-30' } }, { sharing: { kakaoJavascriptKey: 'sb_secret_private' } },
-    { rsvp: { groomMessage: 'a'.repeat(1501) } }, { shuttle: { enabled: 'true' } },
+    { rsvp: { groomMessage: 'a'.repeat(1501) } }, { shuttle: { enabled: 'true' } }, { shuttle: { registrationEnabled: 'false' } },
   ])('rejects malformed guest customizations %j', guestFeatures => {
     expect(() => normalizeWedding({ ...defaultWedding, guestFeatures })).toThrow();
   });

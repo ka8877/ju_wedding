@@ -15,6 +15,13 @@ test('family, transport and guest feature choices survive saving and reloading',
   await page.getByRole('button', { name: '예식 장소', exact: true }).click();
   await expect(page.getByLabel('홀 · 층', { exact: true })).toHaveValue('아산홀');
   await expect(page.getByLabel('대전 대절버스 안내', { exact: true })).toHaveCount(0);
+  const guide = page.getByRole('checkbox', { name: '대절버스 안내 표시', exact: true });
+  const registration = page.getByRole('checkbox', { name: '경주 대절버스 신청 받기', exact: true });
+  await expect(registration).toBeChecked();
+  await guide.uncheck();
+  await expect(registration).toBeChecked();
+  await registration.uncheck();
+  await guide.check();
   await page.getByLabel('경주 대절버스 안내', { exact: true }).fill('경주 하객 안내를 준비했어요.');
   await page.getByLabel('지하철 안내', { exact: true }).fill('지하철 안내를 따로 적었어요.');
   await page.getByLabel('버스 안내', { exact: true }).fill('버스 안내를 따로 적었어요.');
@@ -54,6 +61,8 @@ test('family, transport and guest feature choices survive saving and reloading',
   await expect(page.getByLabel('신랑 가족 소개 이름', { exact: true })).toHaveValue('현범이');
   await expect(page.getByLabel('신랑 가족 관계', { exact: true })).toHaveValue('맏아들');
   await page.getByRole('button', { name: '예식 장소', exact: true }).click();
+  await expect(guide).toBeChecked();
+  await expect(registration).not.toBeChecked();
   await expect(page.getByLabel('경주 대절버스 안내', { exact: true })).toHaveValue('경주 하객 안내를 준비했어요.');
   await expect(page.getByLabel('지하철 안내', { exact: true })).toHaveValue('지하철 안내를 따로 적었어요.');
   await expect(page.getByLabel('버스 안내', { exact: true })).toHaveValue('버스 안내를 따로 적었어요.');

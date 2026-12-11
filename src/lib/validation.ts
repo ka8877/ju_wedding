@@ -58,7 +58,8 @@ function isValidGuestFeatures(value: unknown): boolean {
     && record(f.rsvp) && typeof f.rsvp.enabled === 'boolean' && text(f.rsvp.title, 100)
     && text(f.rsvp.groomMessage, 1500) && text(f.rsvp.brideMessage, 1500) && text(f.rsvp.note, 300)
     && record(f.snap) && typeof f.snap.enabled === 'boolean' && text(f.snap.title, 100) && calendarDate(f.snap.openDate) && text(f.snap.message, 1500)
-    && record(f.shuttle) && typeof f.shuttle.enabled === 'boolean' && text(f.shuttle.title, 100) && text(f.shuttle.gyeongju)
+    && record(f.shuttle) && typeof f.shuttle.enabled === 'boolean' && typeof f.shuttle.registrationEnabled === 'boolean'
+    && text(f.shuttle.title, 100) && text(f.shuttle.gyeongju)
     && record(f.sharing) && text(f.sharing.kakaoJavascriptKey, 100) && /^(?:[a-fA-F0-9]{32})?$/.test(f.sharing.kakaoJavascriptKey)
     && text(f.sharing.thumbnailUrl, 16_000_000) && publicImageUrl(f.sharing.thumbnailUrl);
 }
@@ -152,6 +153,10 @@ export function normalizeWedding(value: unknown): WeddingData {
   if (!isWeddingData(data)) throw new Error('청첩장 데이터 형식을 확인할 수 없습니다.');
   const oldHiddenSections: readonly string[] = raw.design?.hiddenSections ?? [];
   if (oldHiddenSections.includes('shuttle')) data.guestFeatures.shuttle.enabled = false;
+  // Older invitations used the same switch for directions and shuttle sign-ups.
+  if (raw.guestFeatures?.shuttle?.registrationEnabled === undefined) {
+    data.guestFeatures.shuttle.registrationEnabled = data.guestFeatures.shuttle.enabled;
+  }
   return data;
 }
 
