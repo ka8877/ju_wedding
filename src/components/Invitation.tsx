@@ -75,7 +75,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const galleryColumns = design.galleryLayout === 'mosaic' ? 3 : 2;
   const galleryLimit = collapsedRows === 0 || design.galleryLayout === 'film'
     ? data.photos.length
-    : collapsedRows * galleryColumns;
+    : collapsedRows * galleryColumns - (design.galleryLayout === 'mosaic' && collapsedRows >= 2 ? 1 : 0);
   const galleryPhotos = galleryExpanded ? data.photos : data.photos.slice(0, galleryLimit);
 
   useEffect(() => {

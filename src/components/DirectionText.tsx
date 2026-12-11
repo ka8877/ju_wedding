@@ -9,6 +9,20 @@ interface DirectionEditorProps extends Omit<ComponentPropsWithoutRef<'textarea'>
 
 export function DirectionEditor({ value, label, onChange, ...props }: DirectionEditorProps) {
   const input = useRef<HTMLTextAreaElement>(null);
+  const leaveOnTab = useRef(false);
+
+  function insertTab() {
+    const field = input.current;
+    if (!field) return;
+    const { selectionStart: start, selectionEnd: end } = field;
+    const next = value.slice(0, start) + '\t' + value.slice(end);
+    field.focus();
+    if (props.maxLength !== undefined && next.length > props.maxLength) return;
+    onChange(next);
+    requestAnimationFrame(() => {
+      if (document.activeElement === field) field.setSelectionRange(start + 1, start + 1);
+    });
+  }
 
   function toggleBold() {
     const field = input.current;
@@ -35,9 +49,23 @@ export function DirectionEditor({ value, label, onChange, ...props }: DirectionE
   }
 
   return <div className="editor-direction-text">
-    <button type="button" className="editor-direction-bold" aria-label={`${label} 굵게`}
-      onMouseDown={event => event.preventDefault()} onClick={toggleBold}><strong>굵게</strong></button>
-    <textarea {...props} ref={input} value={value} onChange={event => onChange(event.target.value)} />
+    <div className="editor-direction-tools">
+      <button type="button" className="editor-direction-action" aria-label={`${label} 굵게`}
+        onMouseDown={event => event.preventDefault()} onClick={toggleBold}><strong>굵게</strong></button>
+      <button type="button" className="editor-direction-action" aria-label={`${label} 탭 넣기`}
+        onMouseDown={event => event.preventDefault()} onClick={insertTab}>탭 넣기</button>
+    </div>
+    <textarea {...props} ref={input} value={value}
+      onChange={event => onChange(event.target.value)}
+      onBlur={() => { leaveOnTab.current = false; }}
+      onKeyDown={event => {
+        const wasEscaped = leaveOnTab.current;
+        leaveOnTab.current = event.key === 'Escape';
+        if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !wasEscaped) {
+          event.preventDefault();
+          insertTab();
+        }
+      }} />
   </div>;
 }
 

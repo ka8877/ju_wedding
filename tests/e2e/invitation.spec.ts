@@ -83,8 +83,7 @@ test('mobile invitation shows the confirmed couple information and has no horizo
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/조현범\s*·\s*권주영/);
-  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일');
-  await expect(page.locator('.invite-hero-time')).toHaveText('낮 12시 30분');
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 2월 20일 토요일 낮 12시 30분');
   await expect(page.getByText('HD현대그룹 글로벌 R&D센터 아산홀').first()).toBeVisible();
   await expect(page.getByRole('img', { name: /웨딩 일러스트/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -157,6 +156,12 @@ test('drafts, photo upload, place selection, publication and account copy work e
   const bold = page.getByRole('button', { name: '지하철 안내 굵게', exact: true });
   await bold.click();
   await expect(subway).toHaveValue('**정자역**에서 도보 이동');
+  await subway.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(0, 0));
+  await subway.press('Tab');
+  await expect(subway).toHaveValue('\t**정자역**에서 도보 이동');
+  await subway.press('Escape');
+  await subway.press('Tab');
+  await expect(subway).not.toBeFocused();
 
   await expect(page.getByLabel('주소', { exact: true })).toHaveValue(address);
   const venueMap = page.locator('.editor-venue-map');
@@ -178,8 +183,7 @@ test('drafts, photo upload, place selection, publication and account copy work e
   await page.goto('/');
   await expect(page.locator('.invitation')).toHaveAttribute('data-theme', 'rose');
   await expect(page.locator('#location .invite-directions p strong')).toHaveText('정자역');
-  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 05월 22일 토요일');
-  await expect(page.locator('.invite-hero-time')).toHaveText('오후 2시 30분');
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 5월 22일 토요일 오후 2시 30분');
   await expect(page.getByText('고린도전서 13:13')).toHaveCount(0);
   await page.getByRole('button', { name: '캘린더에 저장', exact: true }).click();
   const calendarDialog = page.getByRole('dialog', { name: '캘린더에 저장' });

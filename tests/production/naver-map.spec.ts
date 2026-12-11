@@ -139,7 +139,7 @@ test('the deployed site respects guest access and serves the published invitatio
     await expect(invitation.locator('.invite-closing-names')).toContainText(settings.groom);
     await expect(invitation.locator('.invite-closing-names')).toContainText(settings.bride);
     const fontFamilies: Record<string, string> = {
-      'gowun-crimson': 'Gowun Dodum', serif: 'Noto Serif KR', sans: 'Noto Sans KR', romantic: 'Gowun Batang',
+      'gowun-dodum': 'Gowun Dodum', 'gowun-crimson': 'Gowun Dodum', serif: 'Noto Serif KR', sans: 'Noto Sans KR', romantic: 'Gowun Batang',
       myeongjo: 'Nanum Myeongjo', handwriting: 'Nanum Pen Script', 'clear-handwriting': 'Gaegu',
     };
     const selectedFont = settings.font ?? defaultDesign.font;

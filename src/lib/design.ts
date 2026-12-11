@@ -37,6 +37,7 @@ export const templates: { id: TemplateId; name: string; tag: string; description
   { id: 'letter', name: '디어 마이 러브', tag: 'LETTER', description: '손편지처럼 따뜻하고 담백한 초대', theme: 'peach', font: 'romantic', photoShape: 'rectangle', title: 'Dear you,\nwith love.', subtitle: '소중한 당신에게 전하는, 우리의 편지' },
 ];
 export const fonts: { id: FontId; name: string; sample: string; description: string }[] = [
+  { id: 'gowun-dodum', name: '고운돋움', sample: '우리의 봄, 2027', description: '한글과 영문, 숫자 모두 고운돋움' },
   { id: 'gowun-crimson', name: '고운돋움 · Crimson Pro', sample: '우리의 봄, 2027', description: '한글은 고운돋움, 영문과 숫자는 Crimson Pro' },
   { id: 'serif', name: '단아한 명조', sample: '서로의 봄이 되어', description: '차분하고 정갈한 문장' },
   { id: 'sans', name: '깔끔한 고딕', sample: '오늘부터, 우리', description: '간결하고 또렷한 문장' },

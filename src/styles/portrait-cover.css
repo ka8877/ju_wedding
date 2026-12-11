@@ -10,7 +10,7 @@
   flex-direction: column;
   gap: clamp(12px, 4.5cqw, 22px);
   max-height: var(--portrait-height-limit);
-  padding: clamp(16px, 5cqw, 28px) 4% clamp(16px, 4.5cqw, 26px);
+  padding: clamp(23px, 5cqw + 7px, 35px) 4% clamp(16px, 4.5cqw, 26px);
   text-align: center;
 }
 

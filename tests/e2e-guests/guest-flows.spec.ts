@@ -115,6 +115,7 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   wedding.design.photoPosition = 72;
   // Existing invitations were saved before the portrait layout was introduced.
   Reflect.deleteProperty(wedding.design, 'coverLayout');
+  wedding.design.font = 'gowun-dodum';
   Object.assign(wedding.design, { sectionOrder: ['invitation', 'verse', 'gallery', 'calendar', 'location', 'shuttle', 'accounts', 'blessing', 'rsvp', 'snap'] });
   wedding.showVerse = true;
   wedding.verse = '예전 청첩장에서만 보이던 말씀';
@@ -123,7 +124,6 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   await page.route(wedding.coverPhoto, route => route.fulfill({ path: 'public/garden-entrance-poster.jpg' }));
   await page.goto('/');
   const cover = page.locator('.invite-portrait-main');
-  const time = cover.locator('.invite-hero-time');
   const names = cover.getByRole('heading', { level: 1 });
   const photo = cover.locator('.invite-cover-image');
   const details = cover.locator('.invite-hero-date');
@@ -138,8 +138,9 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   await expect(photo).toHaveAttribute('src', wedding.coverPhoto);
   await expect(photo).toHaveCSS('object-position', '38% 72%');
   await expect(cover.locator('.invite-cover')).toHaveCSS('border-top-left-radius', /50%/);
-  await expect(details).toHaveText('2027년 02월 20일 토요일');
-  await expect(time).toHaveText('낮 12시 30분');
+  await expect(details).toHaveText('2027년 2월 20일 토요일 낮 12시 30분');
+  expect(await renderedFonts(page, '.invite-cover-weekday')).toEqual(['Gowun Dodum']);
+  expect(await renderedFonts(page, '.invite-hero-date time')).toEqual(['Gowun Dodum']);
   await expect(venue).toContainText('HD현대그룹 글로벌 R&D센터 아산홀');
   const invitation = page.locator('[data-section="invitation"]');
   const gallery = page.locator('[data-section="gallery"]');
@@ -159,7 +160,11 @@ test('the public portrait cover fits the phone and shows the saved names, date a
     await page.setViewportSize({ width, height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(venue).toBeInViewport({ ratio: 1 });
-    const boxes = await Promise.all([topDate, weekday, photo, names, details, time, venue].map(element => element.boundingBox()));
+    const dateLines = await details.locator('time').evaluate(element =>
+      new Set(Array.from(element.getClientRects(), rect => Math.round(rect.top))).size
+    );
+    expect(dateLines).toBe(1);
+    const boxes = await Promise.all([topDate, weekday, photo, names, details, venue].map(element => element.boundingBox()));
     for (let i = 1; i < boxes.length; i++) {
       expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
     }

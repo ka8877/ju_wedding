@@ -15,3 +15,6 @@
 .design-editor .design-preview-font-clear-handwriting .design-thumb-title { font-family: 'Gaegu', 'Gowun Batang', cursive; font-size: 23px !important; letter-spacing: 0; }
 .design-editor .design-font-card:last-child { grid-column: auto; }
 @media (max-width: 650px) { .design-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; } .design-detail-choice button { padding: 9px 7px; font-size: 11px; } }
+
+.design-editor .design-font-card.font-gowun-dodum > span,
+.design-editor .design-preview-font-gowun-dodum .design-thumb-title { font-family: 'Gowun Dodum', 'Malgun Gothic', sans-serif; }
