@@ -3,6 +3,77 @@ import { defaultWedding } from '../../src/lib/defaults';
 import { expect, test } from './helpers';
 import { naverSdkMock } from './naver-sdk-mock';
 
+test('admins can drag photos on mobile and desktop and save the new order', async ({ page }) => {
+  const wedding = structuredClone(defaultWedding);
+  await page.goto('/#/admin');
+  const images = await page.evaluate(() => ['#6d8265', '#b98068', '#d3ba7b', '#6a7b9a'].map(color => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 24;
+    canvas.height = 30;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = color;
+    context.fillRect(0, 0, 24, 30);
+    return canvas.toDataURL('image/png');
+  }));
+  wedding.photos = ['정원', '예식장', '산책', '노을'].map((alt, index) => ({
+    id: `photo-${index}`, alt, url: images[index],
+  }));
+  await page.evaluate(async draft => {
+    const storageModule = '/src/lib/storage.ts';
+    const { saveDraft } = await import(storageModule);
+    await saveDraft(draft);
+  }, wedding);
+  await page.reload();
+  await page.getByRole('button', { name: '사진', exact: true }).click();
+
+  const grid = page.locator('.editor-photo-grid');
+  const captions = grid.getByRole('textbox');
+  const order = () => captions.evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
+  const handle = (number: number) => grid.getByRole('button', { name: `${number}번 사진 끌어서 이동`, exact: true });
+  const position = async (number: number) => {
+    const { x, y, width, height } = (await handle(number).boundingBox())!;
+    return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
+  };
+
+  await grid.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const from = await position(1);
+  const to = await position(4);
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (const progress of [.15, .4, .75, 1]) {
+      const x = Math.round(from.x + (to.x - from.x) * progress);
+      const y = Math.round(from.y + (to.y - from.y) * progress);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    }
+    await expect(page.locator('.editor-photo-drag-preview')).toBeVisible();
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally { await touch.detach(); }
+  await expect.poll(order).toEqual(['예식장', '산책', '노을', '정원']);
+
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await grid.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const second = await position(2);
+  const first = await position(1);
+  await page.mouse.move(second.x, second.y);
+  await page.mouse.down();
+  await page.mouse.move(first.x, first.y, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(order).toEqual(['산책', '예식장', '노을', '정원']);
+
+  await handle(1).focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.editor-photo-drag-preview')).toHaveCount(0);
+  await expect.poll(order).toEqual(['산책', '예식장', '노을', '정원']);
+  await page.getByRole('button', { name: '초안 저장', exact: true }).click();
+  await expect(page.locator('.editor-notice')).toContainText('이 기기에 초안을 저장했어요');
+  await page.reload();
+  await page.getByRole('button', { name: '사진', exact: true }).click();
+  await expect.poll(order).toEqual(['산책', '예식장', '노을', '정원']);
+});
+
 test('mobile invitation shows the confirmed couple information and has no horizontal overflow', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
