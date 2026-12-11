@@ -19,6 +19,7 @@ describe('saved invitation compatibility', () => {
     const { design: _oldDesign, ...legacy } = saved;
     const upgraded = normalizeWedding(legacy);
     expect(upgraded).toEqual({ ...saved, design: defaultDesign });
+    expect(upgraded.design.font).toBe('gowun-crimson');
     expect(legacy).not.toHaveProperty('design');
   });
   it('adds new design options to partial saved designs without dropping custom titles', () => {

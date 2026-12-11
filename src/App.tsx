@@ -145,8 +145,9 @@ export default function App() {
   };
   if (setupOpen && (!cloudConfigured || (!loading && !loadError && !publicPaused))) return <Suspense fallback={<main className="app-loading">연결 안내를 불러오고 있어요.</main>}><SetupGuide /></Suspense>;
   if (isAdmin && cloudConfigured && authReady && !session) return <Login onLogin={() => { void load(); }} />;
-  if (loading || !authReady) return <main className="app-loading"><Flower2 size={38} strokeWidth={1} /><p>소중한 이야기를 불러오고 있어요.</p></main>;
-  if (loadError) return <main className="app-loading"><Flower2 size={38} strokeWidth={1} /><h1>잠시만 기다려 주세요.</h1><p role="alert">{loadError}</p><button className="app-button" onClick={() => { void load(); }}>다시 불러오기</button>{isAdmin && <><button className="app-text-button" onClick={() => { void logout().catch(() => setLoadError('로그아웃하지 못했습니다. 다시 시도해 주세요.')); }}>청첩장으로 돌아가기 / 로그아웃</button></>}</main>;
+  const loadingClass = isAdmin ? 'app-loading' : 'app-loading app-loading--guest';
+  if (loading || !authReady) return <main className={loadingClass}><Flower2 size={38} strokeWidth={1} /><p>소중한 이야기를 불러오고 있어요.</p></main>;
+  if (loadError) return <main className={loadingClass}><Flower2 size={38} strokeWidth={1} /><h1>잠시만 기다려 주세요.</h1><p role="alert">{loadError}</p><button className="app-button" onClick={() => { void load(); }}>다시 불러오기</button>{isAdmin && <><button className="app-text-button" onClick={() => { void logout().catch(() => setLoadError('로그아웃하지 못했습니다. 다시 시도해 주세요.')); }}>청첩장으로 돌아가기 / 로그아웃</button></>}</main>;
 
   if (isAdmin) return <Suspense fallback={<main className="app-loading">관리 화면을 불러오고 있어요.</main>}><Admin data={data} onChange={next => {
     const previous = dataRef.current; if (next === previous) return;
@@ -172,7 +173,7 @@ export default function App() {
   /></Suspense>;
 
   if (!publicData) return <InvitationPreparing />;
-  return <Suspense fallback={<main className="app-loading" role="status">청첩장을 열고 있어요.</main>}>
+  return <Suspense fallback={<main className={loadingClass} role="status">청첩장을 열고 있어요.</main>}>
     <Invitation data={publicData} showPreviewNote={!cloudConfigured} />
   </Suspense>;
 }

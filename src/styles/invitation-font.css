@@ -7,6 +7,11 @@
   --invite-hero-font: var(--invite-body-font) !important;
   font-family: var(--invite-body-font) !important;
 }
+[data-invitation-font='gowun-crimson'] {
+  --invite-body-font: var(--invite-bilingual-font);
+  /* Gowun Dodum has one weight; keep emphasis legible in bilingual labels. */
+  font-synthesis: weight;
+}
 [data-invitation-font='sans'] {
   --invite-body-font: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }

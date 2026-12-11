@@ -6,7 +6,6 @@
 
 .invitation .invite-portrait-main {
   --portrait-height-limit: var(--portrait-viewport-height, 100svh);
-  --invite-body-font: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   display: flex;
   flex-direction: column;
   gap: clamp(14px, 5.5cqw, 26px);
