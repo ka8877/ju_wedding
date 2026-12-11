@@ -205,36 +205,28 @@ test('the deployed site respects guest access and serves the published invitatio
       await expect(location.locator('.invite-venue-name')).toHaveText(settings.venue.name);
       await expect(map.locator('.venue-map-pin--venue')).toBeVisible();
       const canvas = map.getByRole('region');
-      const markerTip = map.locator('.venue-map-pin--venue .venue-map-pin-dot');
       await canvas.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
       const frameBox = (await canvas.boundingBox())!;
       expect(Math.abs(frameBox.height - frameBox.width * 2 / 3)).toBeLessThan(2);
-      const checkCenter = async () => {
-        const offset = await markerTip.evaluate(tip => {
-          const frame = tip.closest('[role="region"]')!.getBoundingClientRect();
-          const dot = tip.getBoundingClientRect();
-          return {
-            x: dot.x + dot.width / 2 - (frame.x + frame.width / 2),
-            y: dot.bottom - (frame.y + frame.height / 2),
-          };
-        });
-        expect(Math.abs(offset.x)).toBeLessThan(8);
-        expect(Math.abs(offset.y)).toBeLessThan(8);
-      };
-      await checkCenter();
+      const pinOffset = () => map.locator('.venue-map-pin--venue .venue-map-pin-dot').evaluate(tip => {
+        const frame = tip.closest('[role="region"]')!.getBoundingClientRect();
+        const dot = tip.getBoundingClientRect();
+        return { x: dot.x + dot.width / 2 - (frame.x + frame.width / 2), y: dot.bottom - (frame.y + frame.height / 2) };
+      });
+      const initial = await pinOffset();
+      expect(Math.abs(initial.x)).toBeLessThan(8);
+      expect(Math.abs(initial.y)).toBeLessThan(8);
       const touch = await page.context().newCDPSession(page);
       try {
-        const x = Math.round(frameBox.x + frameBox.width / 3);
-        const y = Math.round(frameBox.y + frameBox.height * .75);
-        const initialScroll = await page.evaluate(() => window.scrollY);
+        const x = Math.round(frameBox.x + frameBox.width * .3);
+        const y = Math.round(frameBox.y + frameBox.height * .7);
         await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        for (const distance of [15, 30, 45, 60, 75, 90, 105]) {
-          await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - distance }] });
+        for (const distance of [15, 30, 45, 60, 75]) {
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + distance, y }] });
         }
-        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(initialScroll + 32);
-        await checkCenter();
+        await expect.poll(async () => (await pinOffset()).x - initial.x, { message: 'Dragging the map right must move the venue pin with the tiles.' }).toBeGreaterThan(24);
       } finally {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await touch.detach();
       }
       const station = getVenueStation(settings.venue);

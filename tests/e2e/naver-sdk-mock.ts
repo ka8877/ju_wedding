@@ -8,8 +8,7 @@ export const naverSdkMock = `
         this.element = element; this.listeners = new Set(); this.isReady = window.weddingMapInitialization === 'constructor';
         // The real SDK sets a relative position on its map container.
         element.style.position = 'relative'; element.style.overflow = 'hidden';
-        element.dataset.options = JSON.stringify(options);
-        element.dataset.center = options.center.lat + ',' + options.center.lng; element.dataset.zoom = options.zoom; element.dataset.initialWidth = element.clientWidth; element.dataset.initialHeight = element.clientHeight;
+        element.dataset.center = options.center.lat + ',' + options.center.lng; element.dataset.zoom = options.zoom; element.dataset.zoomControl = options.zoomControl; element.dataset.initialWidth = element.clientWidth; element.dataset.initialHeight = element.clientHeight;
         const event = window.weddingMapInitialization || 'init';
         if (event === 'init' || event === 'idle') this.initTimer = setTimeout(() => { this.isReady = true; this.emit(event); }, 20);
       }
