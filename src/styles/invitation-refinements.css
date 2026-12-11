@@ -3,6 +3,15 @@
   padding-block: clamp(46px, 13cqw, 65px);
   text-align: center;
 }
+.invite-section-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: calc(12px * var(--invite-copy-scale));
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .19em;
+  color: var(--invite-accent);
+}
 .invitation .invite-section > h2 {
   color: var(--invite-accent);
   font-size: calc(21px * var(--invite-copy-scale));

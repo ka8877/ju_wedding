@@ -107,7 +107,15 @@ test('the deployed site respects guest access and serves the published invitatio
     const selectedFont = (await page.locator('.invitation').getAttribute('data-font'))!;
     const expectedFamily = fontFamilies[selectedFont];
     expect(expectedFamily).toBeTruthy();
-    for (const selector of ['.invite-hero-date', '.invite-letter-copy', '.invite-calendar-grid > span', '.invite-outline-button', '.invite-closing-names', '.invite-music-toggle']) {
+    const portrait = page.locator('.invite-portrait-main');
+    if (await portrait.count()) {
+      await expect(portrait.locator('.invite-korean-names span').first()).toHaveCSS('font-family', /Gowun Dodum/);
+      await expect(portrait.locator('.invite-hero-date')).toHaveCSS('font-family', /Gowun Dodum/);
+    } else {
+      await expect(page.locator('.invite-hero-date')).toHaveCSS('font-family', new RegExp(expectedFamily));
+    }
+    await expect(page.locator('.invite-hero nav')).toHaveCount(0);
+    for (const selector of ['.invite-letter-copy', '.invite-calendar-grid > span', '.invite-outline-button', '.invite-closing-names', '.invite-music-toggle']) {
       const text = page.locator(selector).first();
       if (await text.count()) expect(await text.evaluate(element => getComputedStyle(element).fontFamily)).toContain(expectedFamily);
     }

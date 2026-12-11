@@ -24,7 +24,7 @@ test('couple can customize, undo, back up and restore their invitation without c
   await page.getByRole('button', { name: '로맨틱 레터', exact: true }).click();
   await page.getByRole('button', { name: '글자 크기 크게', exact: true }).click();
   await page.getByRole('button', { name: '첫 화면 사진 타원형', exact: true }).click();
-  await page.getByRole('button', { name: '갤러리 필름', exact: true }).click();
+  await page.getByRole('button', { name: '갤러리 사진 한 줄', exact: true }).click();
   await page.getByLabel('축복 기도 내용').fill('서로를 아끼며 사랑을 나누게 하소서.');
   await page.locator('summary').filter({ hasText: '청첩장의 순서와 제목' }).click();
   await page.getByRole('checkbox', { name: '오시는 길 섹션 표시', exact: true }).uncheck();
@@ -35,7 +35,7 @@ test('couple can customize, undo, back up and restore their invitation without c
   await expect(preview).toHaveAttribute('data-font-size', 'large');
   await expect(preview).toHaveAttribute('data-photo-shape', 'oval');
   const sections = await preview.locator('[data-section]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-section')));
-  expect(sections).toEqual(['invitation','gallery','calendar','rsvp','snap','blessing']);
+  expect(sections).toEqual(['gallery','invitation','calendar','rsvp','snap','blessing']);
   await expect(preview.locator('[data-section="gallery"] h2')).toHaveText('우리가 함께한 날들');
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   await expect(page.getByRole('dialog', { name: '청첩장 실시간 미리보기' })).toBeVisible();
@@ -71,6 +71,7 @@ test('couple can customize, undo, back up and restore their invitation without c
   await page.locator('summary[aria-label="직접 세부 꾸미기"]').click();
   await expect(page.getByLabel('첫 화면 큰 제목')).toHaveValue('주영과 현범,\n우리의 약속');
   await expect(preview).toHaveAttribute('data-template', 'editorial');
+  await expect(preview.locator('[data-section]').first()).toHaveAttribute('data-section', 'gallery');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });

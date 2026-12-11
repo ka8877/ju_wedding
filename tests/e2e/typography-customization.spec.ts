@@ -85,7 +85,7 @@ test('every typeface reaches the whole invitation and its portaled guest control
       await expect(main).toHaveAttribute('data-invitation-font', choice.id);
       await page.evaluate(async () => { await document.fonts.ready; });
       // These were independently hard-coded families before global application.
-      const selectors = ['.invite-hero-date', '.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-actions .invite-map-label'];
+      const selectors = ['.invite-letter-copy', '.invite-calendar-title', '.invite-calendar-grid > span:not(:empty)', '.invite-calendar-save', '.invite-account-group summary', '.invite-closing-script', '.wedding-share-actions button', '.invite-map-actions .invite-map-label'];
       for (const selector of selectors) await expectFont(main.locator(selector).first(), typefaces[choice.id]);
       await expectFont(page.locator('.invite-music-player:not(.invite-music-player--preview) .invite-music-toggle > span'), typefaces[choice.id]);
 
@@ -279,7 +279,7 @@ test('spacing and shape choices survive save and publication without replacing p
   await expect(page.locator('.invitation')).toHaveAttribute('data-font', 'handwriting');
   await expect(page.locator('.invite-letter-copy')).toHaveText(data.invitation);
   await expect(page.locator('.invite-closing > p')).toHaveText(data.closing);
-  await expectFont(page.locator('.invite-hero-date'), typefaces.handwriting);
+  await expectFont(page.locator('.invite-letter-copy'), typefaces.handwriting);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.locator('#wedding-title').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
 });

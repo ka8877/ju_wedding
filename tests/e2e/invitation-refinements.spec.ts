@@ -79,6 +79,7 @@ test('the letter invitation presents saved wedding details before its artwork on
   await expect(page.locator('.invitation')).toHaveAttribute('data-template', 'letter');
   await expect(page.locator('.invitation')).toHaveAttribute('data-theme', 'peach');
   await expect(page.locator('.invitation')).toHaveAttribute('data-font', 'sans');
+  await expect(page.locator('.invite-hero nav')).toHaveCount(0);
   await expect(page.locator('#wedding-title .invite-title-line')).toHaveText(['함께 쓰는', '우리의 다음 장']);
   await expect(page.locator('.invite-hero-date')).toHaveText('2027년 2월 20일 토요일 오후 12:30');
   await expect(page.locator('.invite-hero-venue')).toHaveText(`${data.venue.name} ${data.venue.hall}`);
@@ -132,7 +133,7 @@ test('the letter invitation presents saved wedding details before its artwork on
   expect(saved.updatedAt).toBe('2026-11-17T00:00:00Z');
 });
 
-test('small-phone shortcuts follow the configured sections and support returning to a shared section', async ({ page }) => {
+test('small phones can reopen a shared section when the invitation intro is hidden', async ({ page }) => {
   const data = structuredClone(defaultWedding);
   data.design.hiddenSections = ['invitation'];
   data.guestFeatures.opening.enabled = false;
@@ -140,10 +141,9 @@ test('small-phone shortcuts follow the configured sections and support returning
   await page.setViewportSize({ width: 320, height: 740 });
   await publishFixture(page, data);
 
-  const nav = page.getByRole('navigation', { name: '청첩장 바로가기' });
-  await expect(nav.getByRole('link')).toHaveText(['오시는 길', '참석 응답']);
-  await nav.getByRole('link', { name: '참석 응답' }).click();
-  await expect(page).toHaveURL(/#rsvp$/);
+  await expect(page.locator('.invite-hero nav')).toHaveCount(0);
+  await expect(page.locator('#our-invitation')).toHaveCount(0);
+  await page.goto('/#rsvp');
   const rsvp = page.locator('#rsvp');
   await expect(rsvp.locator('h2')).toBeInViewport();
   await page.reload();
@@ -151,13 +151,14 @@ test('small-phone shortcuts follow the configured sections and support returning
   await expect(rsvp.locator('h2')).toBeInViewport();
 });
 
-test('editor preview shortcuts keep the admin route and return to the current edit', async ({ page }) => {
+test('scrolling the editor preview keeps the admin route and returns to the current edit', async ({ page }) => {
   await page.goto('/#/admin');
   await page.getByRole('button', { name: '미리보기', exact: true }).click();
   const preview = page.getByRole('dialog', { name: '청첩장 실시간 미리보기' });
-  await preview.getByRole('button', { name: '오시는 길', exact: true }).click();
-  await expect(preview.locator('#location')).toBeFocused();
-  await expect(preview.locator('#location h2')).toBeInViewport();
+  await expect(preview.locator('.invite-hero nav')).toHaveCount(0);
+  const location = preview.locator('#location h2');
+  await location.scrollIntoViewIfNeeded();
+  await expect(location).toBeInViewport();
   await expect(page).toHaveURL(/#\/admin$/);
   await page.keyboard.press('Escape');
   await expect(preview).toHaveCount(0);

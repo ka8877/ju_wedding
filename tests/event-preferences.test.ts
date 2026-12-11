@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultGuestFeatures, defaultWedding } from '../src/lib/defaults';
-import { defaultDesign, sectionIds } from '../src/lib/design';
+import { defaultDesign } from '../src/lib/design';
 import { isWeddingData, normalizeWedding, publicationErrors } from '../src/lib/validation';
 
 function legacyInvitation() {
@@ -24,6 +24,8 @@ describe('Juyoung’s confirmed event preferences', () => {
     expect(defaultWedding.venue).toMatchObject({ name: 'HD현대글로벌R&D센터', hall: '아산홀', address: '경기 성남시 분당구 분당수서로 477', lat: 37.3768838, lng: 127.1043929, naverMapClientId: '', subway: '', bus: '', car: '' });
     expect(defaultWedding.accounts).toEqual([]);
     expect(defaultWedding.photos).toEqual([]);
+    expect(defaultDesign.sectionOrder.slice(0, 3)).toEqual(['invitation', 'gallery', 'calendar']);
+    expect(defaultDesign.sectionTitles.invitation).toBe('소중한 분들을 초대합니다');
     expect(defaultGuestFeatures.music).toMatchObject({ enabled: true, source: 'builtin', url: '' });
     expect(defaultGuestFeatures.gallery.collapsedRows).toBe(3);
     expect(defaultGuestFeatures.snap.openDate).toBe('2027-02-20');
@@ -47,7 +49,7 @@ describe('Juyoung’s confirmed event preferences', () => {
     expect(upgraded.groom).toEqual({ ...defaultWedding.groom, phone: '010-1234-5678' });
     expect(upgraded.bride).toEqual(defaultWedding.bride);
     expect(upgraded.venue).toEqual(defaultWedding.venue);
-    expect(upgraded.design.sectionOrder).toEqual(sectionIds);
+    expect(upgraded.design.sectionOrder).toEqual(['invitation', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'accounts', 'blessing']);
     expect(upgraded.design.heroTitle).toBe('이미 고른 제목');
     expect(upgraded.design.template).toBe('letter');
     expect(upgraded.invitation).toBe(legacy.invitation);

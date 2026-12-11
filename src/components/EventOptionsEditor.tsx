@@ -51,10 +51,16 @@ export default function EventOptionsEditor({ data, onChange }: Props) {
       <div className="editor-field event-option-field"><label htmlFor={volumeId}>배경음악 음량</label><div className="event-option-volume"><input id={volumeId} type="range" aria-describedby={`${volumeId}-hint`} min={0} max={100} step={1} value={Math.round(features.music.volume * 100)} onChange={event => update('music', { volume: Number(event.target.value) / 100 })} /><output htmlFor={volumeId}>{Math.round(features.music.volume * 100)}%</output></div><small id={`${volumeId}-hint`}>하객분들이 글을 읽을 때 편안하도록 작은 음량을 권해요.</small></div>
     </Card>
 
-    <Card icon={<Images size={19} />} title="처음에는 세 줄, 더 보고 싶을 때 펼치기" description="등록한 사진의 순서를 유지하면서 청첩장의 첫 길이를 조절해요.">
-      <Field label="갤러리 처음 보이는 줄 수"><select value={features.gallery.collapsedRows} onChange={event => update('gallery', { collapsedRows: Number(event.target.value) })}>{[1, 2, 3, 4, 5, 6].map(rows => <option key={rows} value={rows}>{rows}줄만 보여 주기{rows === 3 ? ' · 추천' : ''}</option>)}<option value={0}>처음부터 모두 보여 주기</option></select></Field>
-      <p className="event-option-note">사진 메뉴에서 분위기가 비슷한 사진끼리 순서를 정해 주세요. 디자인 메뉴에서 갤러리 모자이크를 고르면 2·3칸이 섞인 콜라주로 보여요.</p>
-      <button type="button" className="event-option-inline-button" onClick={() => onChange({ ...data, design: { ...data.design, galleryLayout: 'mosaic' } })} disabled={data.design.galleryLayout === 'mosaic'}>{data.design.galleryLayout === 'mosaic' ? '모자이크 콜라주가 선택돼 있어요' : '모자이크 콜라주로 바꾸기'}</button>
+    <Card icon={<Images size={19} />} title="사진 갤러리" description="사진 메뉴에 정한 순서대로 보여요.">
+      {data.design.galleryLayout === 'film'
+        ? <p className="event-option-note">‘사진 한 줄’에서는 옆으로 밀어 모든 사진을 볼 수 있어요.</p>
+        : <Field label="갤러리 처음 보이는 줄 수" hint={data.design.galleryLayout === 'mosaic' ? '콜라주는 한 줄에 3장씩 보여요.' : '격자는 한 줄에 2장씩 보여요.'}>
+            <select value={features.gallery.collapsedRows} onChange={event => update('gallery', { collapsedRows: Number(event.target.value) })}>
+              {[1, 2, 3, 4, 5, 6].map(rows => <option key={rows} value={rows}>{rows}줄만 보여 주기{rows === 3 ? ' · 추천' : ''}</option>)}
+              <option value={0}>처음부터 모두 보여 주기</option>
+            </select>
+          </Field>}
+      {data.design.galleryLayout !== 'mosaic' && <button type="button" className="event-option-inline-button" onClick={() => onChange({ ...data, design: { ...data.design, galleryLayout: 'mosaic' } })}>콜라주로 바꾸기</button>}
     </Card>
 
     <Card icon={<ClipboardCheck size={19} />} title="참석 여부 남기기" description="신랑측·신부측에 맞는 안내를 보여 드리고 응답을 모아요.">

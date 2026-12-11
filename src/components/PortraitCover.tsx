@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+import '@fontsource/gowun-dodum/400.css';
 import { ceremonyDayTime } from '../lib/ceremony-date';
 import type { WeddingData } from '../lib/types';
 
@@ -10,21 +12,37 @@ interface PortraitCoverProps {
 }
 
 export default function PortraitCover({ data, date, imageUrl, imageAlt, objectPosition }: PortraitCoverProps) {
+  const cover = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Mobile toolbars and keyboards can change the viewport height during a scroll.
+    // Refit the photograph on rotation or a new window width, not for those transient resizes.
+    let lastWidth = 0;
+    const fitCover = () => {
+      const width = document.documentElement.clientWidth;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      cover.current?.style.setProperty('--portrait-viewport-height', `${document.documentElement.clientHeight}px`);
+    };
+    fitCover();
+    window.addEventListener('resize', fitCover);
+    return () => window.removeEventListener('resize', fitCover);
+  }, []);
+
   const [year, month, day] = data.date.split('-');
   const place = [data.venue.name || data.venue.address, data.venue.hall].filter(Boolean).join(' ');
-  return <div className="invite-portrait-main">
-    <header className="invite-portrait-heading">
-      {date && <time className="invite-cover-date" dateTime={data.date}>{year} / {month} / {day}</time>}
-      <h1 id="wedding-title" className="invite-korean-names" tabIndex={-1}>
-        <span>{data.groom.name || '신랑'}</span><span className="invite-portrait-dot" aria-hidden="true">·</span><span>{data.bride.name || '신부'}</span>
-      </h1>
-    </header>
+  return <div className="invite-portrait-main" ref={cover}>
+    {date && <header className="invite-portrait-heading">
+      <time className="invite-cover-date" dateTime={data.date}>{year} / {month} / {day}</time>
+    </header>}
     <div className="invite-portrait-media">
       <div className="invite-cover">
         <img className="invite-cover-image" src={imageUrl} alt={imageAlt} style={{ objectPosition }} fetchPriority="high" />
       </div>
     </div>
     <div className="invite-portrait-details">
+      <h1 id="wedding-title" className="invite-korean-names" tabIndex={-1}>
+        <span>{data.groom.name || '신랑'}</span><span className="invite-portrait-dot" aria-hidden="true">·</span><span>{data.bride.name || '신부'}</span>
+      </h1>
       <p className="invite-hero-date">{date
         ? <time dateTime={data.time ? `${data.date}T${data.time}:00+09:00` : data.date}>{year}년 {month}월 {day}일 {ceremonyDayTime(date, data.time)}</time>
         : '예식 날짜는 추후 안내드릴게요.'}</p>

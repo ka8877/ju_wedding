@@ -1,34 +1,34 @@
-/* The printed card has a 2:3 portrait; on short phones the frame shrinks
-   before the date and venue, so guests can still read the entire cover. */
 .invitation[data-cover-layout='portrait'] .invite-hero {
   padding: 0;
   color: var(--invite-ink);
   background: transparent;
 }
 
-.invite-portrait-main {
-  display: grid;
-  grid-template-rows: auto minmax(120px, 1fr) auto;
-  row-gap: clamp(14px, 5.5cqw, 28px);
-  height: min(100svh, calc(150cqw + 255px));
-  min-height: min-content;
-  padding: clamp(15px, 4.5svh, 42px) 4% clamp(16px, 3.8svh, 32px);
+.invitation .invite-portrait-main {
+  --portrait-height-limit: var(--portrait-viewport-height, 100svh);
+  --invite-body-font: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 5.5cqw, 26px);
+  max-height: var(--portrait-height-limit);
+  padding: clamp(18px, 8.5cqw, 42px) 4% clamp(16px, 4.5cqw, 26px);
   text-align: center;
 }
 
 .invitation:has(> .app-preview-note) .invite-portrait-main {
-  height: min(calc(100svh - 40px), calc(150cqw + 255px));
+  --portrait-height-limit: calc(var(--portrait-viewport-height, 100svh) - 40px);
 }
 
-/* The editor's simulated phone can be shorter than the surrounding monitor. */
+/* Fit the actual simulated phone, which can be shorter than the surrounding window. */
 .editor-phone-frame:has(.invite-portrait-main) { container-type: size; }
 @container (min-height: 1px) {
-  .editor-phone-frame .invite-portrait-main { max-height: 100cqh; }
+  .editor-phone-frame .invite-portrait-main { max-height: min(100cqh, var(--portrait-height-limit)); }
 }
 
-.invite-portrait-heading { display: grid; justify-items: center; align-content: center; gap: 6px; }
+.invite-portrait-heading,
+.invite-portrait-details { flex: none; }
+
 .invite-portrait-heading .invite-cover-date {
-  font-family: 'Noto Serif KR', Georgia, serif !important;
   font-size: clamp(22px, 5.8cqw, 30px);
   line-height: 1.25;
   font-weight: 400;
@@ -36,25 +36,32 @@
   letter-spacing: .035em;
 }
 
-.invitation .invite-portrait-heading .invite-korean-names {
+.invitation .invite-portrait-details .invite-korean-names {
   display: flex;
   align-items: baseline;
   justify-content: center;
   flex-wrap: wrap;
   column-gap: .55em;
-  font-size: calc(clamp(14px, 3.9cqw, 19px) * var(--invite-copy-scale));
-  line-height: 1.65;
+  margin: 0 0 clamp(5px, 2cqw, 10px);
+  font-size: calc(clamp(16px, 4.4cqw, 21px) * var(--invite-copy-scale));
+  line-height: 1.6;
   font-weight: 400;
-  letter-spacing: .14em;
-  color: var(--invite-ink);
+  letter-spacing: .12em;
   overflow-wrap: anywhere;
-}
-.invitation:is([data-font='sans'], [data-font='serif']) .invite-portrait-heading .invite-korean-names span {
-  font-family: 'Noto Serif KR', 'Batang', serif !important;
 }
 .invite-portrait-dot { font-size: .82em; letter-spacing: 0; }
 
-.invite-portrait-media { container-type: size; display: grid; place-items: start center; min-width: 0; }
+/* Normally the original 2:3 portrait fills the width. Only the media row
+   gives up space on a short phone; the name, date and venue stay readable. */
+.invite-portrait-media {
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  min-height: 120px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
 .invitation .invite-portrait-media .invite-cover {
   position: relative;
   inset: auto;
@@ -85,4 +92,3 @@
   color: var(--invite-ink);
 }
 .invitation .invite-portrait-details .invite-hero-venue { color: color-mix(in srgb, var(--invite-ink) 84%, var(--invite-bg)); }
-.invitation[data-cover-layout='portrait'] .invite-quick-links { margin: 8px auto 24px; }

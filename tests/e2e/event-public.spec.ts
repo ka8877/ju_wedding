@@ -43,7 +43,7 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   await expect(page.locator('.invite-family-row').nth(1)).toContainText('권용덕 · 이선애');
   await expect(page.locator('.invite-family-row').nth(1)).toContainText('의 차녀');
   await expect(page.locator('.invite-family-row').nth(1).locator('strong')).toHaveText('주영');
-  expect(await page.locator('.invite-content-section').evaluateAll(elements => elements.map(element => element.getAttribute('data-section')))).toEqual(['invitation', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'accounts']);
+  expect(await page.locator('.invite-hero, .invite-content-section').evaluateAll(elements => elements.map(element => element.getAttribute('data-section') || 'cover'))).toEqual(['cover', 'invitation', 'gallery', 'calendar', 'rsvp', 'snap', 'location', 'accounts']);
   for (const title of ['지하철', '버스', '자가용']) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '카카오맵', exact: true })).toHaveAttribute('href', 'kakaomap://route?ep=37.3768838,127.1043929&by=CAR');
   const shuttle = page.locator('#location .invite-directions .invite-shuttle-direction');
@@ -70,34 +70,45 @@ test('empty gallery and shuttle details do not add unfinished sections to the gu
   await expect(location).not.toContainText('이전 청첩장에 남은 대전 안내');
 });
 
-test('collage starts with three mixed two/three-photo rows and expands without losing album order', async ({ page }) => {
+async function albumWithMixedShapes(page: Page, count: number) {
+  const urls = await page.evaluate(() => [[60, 140], [160, 70], [80, 80]].map(([width, height]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas.toDataURL('image/png');
+  }));
+  return Array.from({ length: count }, (_, i) => ({ id: `photo-${i}`, alt: `테스트 사진 ${i + 1}`, url: urls[i % urls.length] }));
+}
+
+test('the collage starts with nine equal tiles and expands without losing album order', async ({ page }) => {
   const data = structuredClone(defaultWedding);
   data.design.galleryLayout = 'mosaic';
   data.guestFeatures.gallery.collapsedRows = 3;
-  const portrait = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 500; canvas.height = 1500;
-    return canvas.toDataURL('image/png');
-  });
-  data.photos = Array.from({ length: 12 }, (_, i) => ({ id: `photo-${i}`, alt: `테스트 사진 ${i + 1}`, url: i % 2 ? image : portrait }));
+  data.photos = await albumWithMixedShapes(page, 16);
   await publishFixture(page, data);
   const photos = page.locator('.invite-gallery-item');
-  await expect(photos).toHaveCount(7);
-  const positions = await photos.evaluateAll(elements => elements.map(element => { const box = element.getBoundingClientRect(); return { y: box.y, width: box.width }; }));
-  expect(positions[0].y).toBe(positions[1].y);
-  expect(positions[2].y).toBe(positions[3].y);
-  expect(positions[2].y).toBe(positions[4].y);
-  expect(positions[5].y).toBe(positions[6].y);
-  expect(positions[0].width).toBeGreaterThan(positions[2].width);
-  expect(positions[2].y).toBeGreaterThan(positions[0].y);
-  expect(positions[5].y).toBeGreaterThan(positions[2].y);
-  await page.getByRole('button', { name: '갤러리 펼쳐보기 (12장)', exact: true }).click();
-  await expect(photos).toHaveCount(12);
+  await expect(photos).toHaveCount(9);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const tiles = await photos.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
+    for (const [i, tile] of tiles.entries()) {
+      expect(Math.abs(tile.width - tile.height)).toBeLessThan(1);
+      expect(Math.abs(tile.width - tiles[0].width)).toBeLessThan(1);
+      expect(tile.y).toBe(tiles[Math.floor(i / 3) * 3].y);
+      expect(tile.x).toBe(tiles[i % 3].x);
+      if (i % 3) expect(tile.x).toBeGreaterThan(tiles[i - 1].x);
+      if (i >= 3) expect(tile.y).toBeGreaterThan(tiles[i - 3].y);
+    }
+  }
+  const expand = page.getByRole('button', { name: '사진 더보기 (7장)', exact: true });
+  await expand.click();
+  await expect(photos).toHaveCount(16);
+  expect((await photos.last().boundingBox())!.x).toBe((await photos.first().boundingBox())!.x);
   await photos.nth(9).click();
   const lightbox = page.getByRole('dialog', { name: '웨딩 사진 크게 보기' });
-  await expect(lightbox).toContainText('10 / 12');
+  await expect(lightbox).toContainText('10 / 16');
   await page.keyboard.press('ArrowRight');
-  await expect(lightbox).toContainText('11 / 12');
+  await expect(lightbox).toContainText('11 / 16');
   await expect(lightbox.locator('.invite-lightbox-caption')).toHaveText('테스트 사진 11');
   const nextPhoto = lightbox.getByRole('button', { name: '다음 사진' });
   await expect(nextPhoto).toBeInViewport({ ratio: 1 });
@@ -110,17 +121,52 @@ test('collage starts with three mixed two/three-photo rows and expands without l
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect(lightbox.getByRole('status')).toHaveText(`${expected} / 12`);
+    await expect(lightbox.getByRole('status')).toHaveText(`${expected} / 16`);
     expect((await nextPhoto.boundingBox())!.y).toBe(navY);
   }
   await touch.detach();
   await page.keyboard.press('Escape');
   await expect(photos.nth(9)).toBeFocused();
   await page.getByRole('button', { name: '갤러리 접기', exact: true }).click();
-  await expect(photos).toHaveCount(7);
-  await photos.nth(6).click();
+  await expect(photos).toHaveCount(9);
+  await expect(expand).toBeVisible();
+  await photos.nth(8).click();
   await page.keyboard.press('ArrowRight');
-  await expect(lightbox).toContainText('8 / 12');
+  await expect(lightbox).toContainText('10 / 16');
+});
+
+test('the single-row gallery lets guests scroll through every evenly sized photo on mobile', async ({ page }) => {
+  const data = structuredClone(defaultWedding);
+  data.design.galleryLayout = 'film';
+  data.guestFeatures.gallery.collapsedRows = 1;
+  data.guestFeatures.opening.enabled = false;
+  data.photos = await albumWithMixedShapes(page, 12);
+  await publishFixture(page, data);
+  const gallery = page.locator('.invite-gallery--film');
+  const photos = gallery.getByRole('button');
+  await expect(photos).toHaveCount(data.photos.length);
+  await expect(page.getByRole('button', { name: /사진 더보기|갤러리 접기/ })).toHaveCount(0);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const tiles = await photos.evaluateAll(elements => elements.map(photo => photo.getBoundingClientRect().toJSON()));
+    const first = tiles[0];
+    expect(first.width).toBeGreaterThanOrEqual(44);
+    expect(first.width).toBeLessThanOrEqual(150);
+    for (const tile of tiles) {
+      expect(tile.y).toBe(first.y);
+      expect(tile.width).toBeCloseTo(first.width, 0);
+      expect(tile.height).toBeCloseTo(first.width, 0);
+    }
+    expect(await gallery.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await photos.last().scrollIntoViewIfNeeded();
+  await expect(photos.last()).toBeInViewport({ ratio: 0.99 });
+  expect(await gallery.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+  await photos.last().click();
+  const lightbox = page.getByRole('dialog', { name: '웨딩 사진 크게 보기' });
+  await expect(lightbox.getByRole('status')).toHaveText('12 / 12');
+  await expect(lightbox.getByRole('img')).toHaveAccessibleName('테스트 사진 12');
 });
 
 test('music waits for a tap and stops when paused or the page becomes hidden', async ({ page }) => {

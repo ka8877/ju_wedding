@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Heart, Mail, MapPin, MessageCircle, Phone, X } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Heart, MapPin, MessageCircle, Phone, X } from 'lucide-react';
 import type { SectionId, WeddingData } from '../lib/types';
 import { getDesign, getPalette, sectionIds } from '../lib/design';
 import { copyText } from '../lib/utils';
@@ -28,11 +28,7 @@ import '../styles/portrait-cover.css';
 interface InvitationProps { data: WeddingData; preview?: boolean; showPreviewNote?: boolean }
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
-const sectionLinks = [
-  { section: 'invitation', anchor: 'our-invitation', label: '초대글', Icon: Mail },
-  { section: 'location', anchor: 'location', label: '오시는 길', Icon: MapPin },
-  { section: 'rsvp', anchor: 'rsvp', label: '참석 응답', Icon: Check },
-] as const;
+const sectionAnchors = ['our-invitation', 'our-moments', 'location', 'rsvp'];
 
 function jumpToSection(invitation: HTMLElement | null, anchor: string) {
   const section = invitation?.querySelector<HTMLElement>(`#${anchor}`);
@@ -74,9 +70,10 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const hasContacts = Boolean(data.groom.phone || data.bride.phone);
   const hasVenue = Boolean(data.venue.name || data.venue.address);
   const collapsedRows = features.gallery.collapsedRows;
-  const galleryLimit = collapsedRows === 0 ? data.photos.length : design.galleryLayout === 'mosaic'
-    ? Array.from({ length: collapsedRows }, (_, row) => row % 2 === 0 ? 2 : 3).reduce((sum, count) => sum + count, 0)
-    : collapsedRows * 2;
+  const galleryColumns = design.galleryLayout === 'mosaic' ? 3 : 2;
+  const galleryLimit = collapsedRows === 0 || design.galleryLayout === 'film'
+    ? data.photos.length
+    : collapsedRows * galleryColumns;
   const galleryPhotos = galleryExpanded ? data.photos : data.photos.slice(0, galleryLimit);
 
   useEffect(() => {
@@ -145,12 +142,11 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const available: Record<SectionId, boolean> = { invitation: true, calendar: Boolean(date), gallery: preview || data.photos.length > 0, rsvp: features.rsvp.enabled, snap: features.snap.enabled, location: true, accounts: data.accounts.length > 0, blessing: Boolean(design.showBlessing && design.blessing) };
   const visibleSections = [...new Set([...design.sectionOrder, ...sectionIds])].filter(id => !design.hiddenSections.includes(id) && available[id]);
   const showShuttleSignup = shuttle.registrationEnabled && visibleSections.includes('rsvp');
-  const shortcuts = sectionLinks.filter(link => visibleSections.includes(link.section) && (link.section !== 'location' || hasVenue || showShuttle || showShuttleSignup));
   useEffect(() => {
     // The invitation mounts after the public read; the browser may already have tried its fragment scroll.
     if (preview) return;
-    const target = sectionLinks.find(link => `#${link.anchor}` === window.location.hash);
-    if (target) jumpToSection(root.current, target.anchor);
+    const anchor = window.location.hash.slice(1);
+    if (sectionAnchors.includes(anchor)) jumpToSection(root.current, anchor);
   }, [preview]);
   const decoration = design.showDecoration ? <img src={`${import.meta.env.BASE_URL}olive-sprig.svg`} className="invite-sprig" alt="" /> : null;
   const initials = `${(data.groom.englishName || data.groom.name).slice(0, 1)} & ${(data.bride.englishName || data.bride.name).slice(0, 1)}`;
@@ -165,14 +161,6 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const coverAlt = coverPhoto ? `${data.groom.name} · ${data.bride.name}의 웨딩 사진` : gardenCover ? '초록빛 정원에서 손을 잡은 신랑과 신부의 웨딩 일러스트' : '테마에 어울리는 웨딩 일러스트';
   const coverPosition = gardenCover ? 'center' : `${coverPhoto ? design.photoPositionX : 50}% ${design.photoPosition}%`;
   const cover = <div className={`invite-cover${coverPhoto ? ' invite-cover--photo' : ' invite-cover--illustration'}${gardenCover ? ' invite-cover--garden' : ''}`}><img src={coverUrl} alt={coverAlt} className="invite-cover-image" fetchPriority="high" style={{ objectPosition: coverPosition }} />{gardenCover && <div className="invite-illustration-names"><span>{data.groom.name}</span><em>그리고</em><span>{data.bride.name}</span></div>}</div>;
-  const quickLinks = shortcuts.length > 0 && <nav className="invite-quick-links" aria-label="청첩장 바로가기">
-    {shortcuts.map(({ anchor, label, Icon }) => {
-      const linkContent = <><Icon size={16} strokeWidth={1.5} aria-hidden="true" />{label}</>;
-      return preview
-        ? <button key={anchor} type="button" onClick={() => jumpToSection(root.current, anchor)}>{linkContent}</button>
-        : <a key={anchor} href={`#${anchor}`}>{linkContent}</a>;
-    })}
-  </nav>;
   const cross = <svg className="invite-chapel-cross" width="25" height="34" viewBox="0 0 25 34" fill="none" aria-hidden="true"><path d="M12.5 1V33M1 11H24" stroke="currentColor" strokeWidth="1.3" /></svg>;
   const heroLayouts = {
     garden: <>{heading}{cover}{details}</>,
@@ -190,6 +178,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const sections: Record<SectionId, ReactNode> = {
     invitation: (<section data-section="invitation" id="our-invitation" tabIndex={-1} className="invite-section invite-letter invite-reveal invite-content-section">
         {decoration}
+        <span className="invite-section-label" lang="en">INVITATION</span>
         <h2>{design.sectionTitles.invitation}</h2>
         <p className="invite-preserve invite-letter-copy">{data.invitation}</p>
         <div className="invite-family">
@@ -213,8 +202,26 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
         {hasTime && <InvitationCalendarSave data={data} />}
       </section>),
     gallery: (<section data-section="gallery" id="our-moments" className="invite-section invite-gallery-section invite-reveal invite-content-section">
+        <span className="invite-section-label" lang="en">GALLERY</span>
         <h2>{design.sectionTitles.gallery}</h2>
-        {data.photos.length > 0 ? <><div id={galleryId} className={`invite-gallery invite-gallery--${design.galleryLayout}`}>{galleryPhotos.map((photo, index) => <button className={`invite-gallery-item${design.galleryLayout === 'mosaic' ? index % 5 < 2 ? ' invite-gallery-item--half' : ' invite-gallery-item--third' : ''}`} key={photo.id} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setLightbox(index); }} aria-label={`${photo.alt || '웨딩 사진'} ${index + 1} 크게 보기`}><img src={photo.url} alt={photo.alt || `함께한 순간 ${index + 1}`} loading="lazy" /><span><ArrowUpRight size={20} /></span></button>)}</div>{data.photos.length > galleryLimit && <button className="invite-outline-button invite-gallery-toggle" type="button" aria-expanded={galleryExpanded} aria-controls={galleryId} onClick={() => setGalleryExpanded(value => !value)}>{galleryExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}{galleryExpanded ? '갤러리 접기' : `갤러리 펼쳐보기 (${data.photos.length}장)`}</button>}</> : <div className="invite-gallery-empty"><p>사진을 추가하면 이곳에 표시돼요.</p></div>}
+        {data.photos.length > 0 ? <>
+          <div id={galleryId} className={`invite-gallery invite-gallery--${design.galleryLayout}`}>
+            {galleryPhotos.map((photo, index) => (
+              <button className="invite-gallery-item" type="button" key={photo.id}
+                onClick={event => { event.currentTarget.focus({ preventScroll: true }); setLightbox(index); }}
+                aria-label={`${photo.alt || '웨딩 사진'} ${index + 1} 크게 보기`}>
+                <img src={photo.url} alt={photo.alt || `함께한 순간 ${index + 1}`} loading="lazy" />
+              </button>
+            ))}
+          </div>
+          {data.photos.length > galleryLimit && (
+            <button className="invite-outline-button invite-gallery-toggle" type="button" aria-expanded={galleryExpanded}
+              aria-controls={galleryId} onClick={() => setGalleryExpanded(value => !value)}>
+              {galleryExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              {galleryExpanded ? '갤러리 접기' : `사진 더보기 (${data.photos.length - galleryLimit}장)`}
+            </button>
+          )}
+        </> : <div className="invite-gallery-empty"><p>사진을 추가하면 이곳에 표시돼요.</p></div>}
       </section>),
     rsvp: (<section data-section="rsvp" id="rsvp" tabIndex={-1} className="invite-section invite-rsvp-section invite-reveal invite-content-section"><h2>{features.rsvp.title}</h2><GuestRsvp data={data} preview={preview} shuttleButtonHost={shuttleButtonHost} /></section>),
     snap: (<section data-section="snap" className="invite-section invite-snap-section invite-reveal invite-content-section"><h2>{features.snap.title}</h2><GuestSnap data={data} preview={preview} /></section>),
@@ -257,7 +264,6 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
           {design.coverLayout === 'portrait'
             ? <PortraitCover data={data} date={date} imageUrl={coverUrl} imageAlt={coverAlt} objectPosition={coverPosition} />
             : heroLayouts[design.template]}
-          {quickLinks}
         </section>
         {visibleSections.map(id => <div key={id} className="invite-section-wrapper">{sections[id]}</div>)}
         <footer className="invite-closing invite-reveal">{decoration}<p className="invite-preserve">{data.closing}</p>{design.closingTitle && <span className="invite-closing-script invite-preserve">{design.closingTitle}</span>}<div className="invite-closing-names">{data.groom.name}<Heart size={10} strokeWidth={1.2} />{data.bride.name}</div>{!preview && <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} thumbnailUrl={getShareThumbnailUrl(publicInvitationUrl, features.sharing.thumbnailUrl, data.coverPhoto, design.coverStyle)} />}</footer>
