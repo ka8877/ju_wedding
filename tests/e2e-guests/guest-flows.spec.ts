@@ -160,7 +160,10 @@ test('the public portrait cover fits the phone and shows the saved names, date a
     await page.setViewportSize({ width, height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(venue).toBeInViewport({ ratio: 1 });
-    expect(await details.locator('time').evaluate(element => element.getClientRects().length)).toBe(1);
+    const dateLines = await details.locator('time').evaluate(element =>
+      new Set(Array.from(element.getClientRects(), rect => Math.round(rect.top))).size
+    );
+    expect(dateLines).toBe(1);
     const boxes = await Promise.all([topDate, weekday, photo, names, details, venue].map(element => element.boundingBox()));
     for (let i = 1; i < boxes.length; i++) {
       expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
