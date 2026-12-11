@@ -90,6 +90,7 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   const wedding = data();
   wedding.guestFeatures.opening.enabled = false;
   wedding.coverPhoto = 'https://wedding-photos.example/portrait.jpg';
+  wedding.photos = [{ id: 'our-portrait', url: wedding.coverPhoto, alt: '함께 찍은 웨딩 사진' }];
   wedding.design.coverStyle = 'auto';
   wedding.design.photoPositionX = 38;
   wedding.design.photoPosition = 72;
@@ -117,22 +118,36 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   await expect(cover.locator('.invite-cover')).toHaveCSS('border-top-left-radius', /50%/);
   await expect(details).toHaveText('2027년 02월 20일 토요일 낮 12시 30분');
   await expect(venue).toContainText('HD현대글로벌R&D센터 아산홀');
+  const invitation = page.locator('[data-section="invitation"]');
+  const gallery = page.locator('[data-section="gallery"]');
+  await expect(invitation.getByText('INVITATION', { exact: true })).toBeVisible();
+  await expect(invitation.getByRole('heading', { name: '소중한 분들을 초대합니다', exact: true })).toBeVisible();
+  await expect(gallery.getByText('GALLERY', { exact: true })).toBeVisible();
+  await expect(gallery.getByRole('heading', { name: '우리의 사진', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '청첩장 바로가기', exact: true })).toHaveCount(0);
   await expect(page.locator('#location h2')).toHaveText('오시는 길');
   await expect(page.locator('[data-section="verse"], [data-section="shuttle"]')).toHaveCount(0);
   await expect(page.locator('main.invitation')).not.toContainText(wedding.verse);
   await expect(page.locator('#location .invite-shuttle-direction')).toContainText(wedding.guestFeatures.shuttle.gyeongju);
   await expect(page.locator('main.invitation')).not.toContainText(/BE OUR GUEST|WITH LOVE/i);
   await page.evaluate(() => document.fonts.ready);
+  for (const text of [topDate, names.locator('span').first(), details.locator('time'), venue]) {
+    await expect(text).toHaveCSS('font-family', /^["']?Gowun Dodum["']?,/);
+  }
+  const loadedFonts = await page.evaluate(async () =>
+    (await document.fonts.load('16px "Gowun Dodum"', '조현범권주영2027년토요일')).map(font => font.status));
+  expect(loadedFonts.length).toBeGreaterThan(0);
+  expect(loadedFonts.every(status => status === 'loaded')).toBe(true);
 
   for (const [width, height] of [[320, 568], [390, 844], [402, 829]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(venue).toBeInViewport({ ratio: 1 });
-    const boxes = await Promise.all([topDate, names, photo, details, venue].map(element => element.boundingBox()));
+    const boxes = await Promise.all([topDate, photo, names, details, venue].map(element => element.boundingBox()));
     for (let i = 1; i < boxes.length; i++) {
       expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
     }
-    const imageBox = boxes[2]!;
+    const imageBox = boxes[1]!;
     expect(imageBox.x).toBeGreaterThan(0);
     expect(imageBox.x + imageBox.width).toBeLessThan(width);
     expect(imageBox.height).toBeGreaterThan(height * 0.52);
@@ -143,6 +158,19 @@ test('the public portrait cover fits the phone and shows the saved names, date a
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+  const photoGeometry = () => photo.evaluate(image => {
+    const box = image.getBoundingClientRect();
+    return [box.x + scrollX, box.y + scrollY, box.width, box.height];
+  });
+  const beforeScroll = await photoGeometry();
+  await page.evaluate(() => window.scrollTo({ top: 220, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  // Mobile browser controls can retract during the same scroll without changing the screen width.
+  await page.setViewportSize({ width: 402, height: 889 });
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(await photoGeometry()).toEqual(beforeScroll);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  expect(await photoGeometry()).toEqual(beforeScroll);
 });
 
 test('real guest API calls deliver side-specific responses and show only a confirmed private receipt', async ({ page }) => {

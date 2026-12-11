@@ -169,10 +169,9 @@ test('keyboard skip dismisses immediately, restores scrolling, and leaves the in
   await expect(entrance).toHaveCount(0, { timeout: 500 });
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
   await expect(page.locator('#wedding-title')).toBeFocused();
-  await page.getByRole('link', { name: '오시는 길', exact: true }).click();
-  await expect(page).toHaveURL(/#location$/);
-  await expect(page.locator('#location .invite-venue-name')).toBeInViewport();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const initialScroll = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(initialScroll);
   expect(await page.evaluate(key => sessionStorage.getItem(key), openingKey)).toBeNull();
 });
 
@@ -313,6 +312,8 @@ test('direct section links and disabled entrances bypass the film', async ({ pag
   await page.goto('/#location');
   await expect(page.locator('#wedding-title')).toBeVisible();
   await expect(page.locator('.invite-opening')).toHaveCount(0);
+  await expect(page.locator('#location')).toBeFocused();
+  await expect(page.locator('#location .invite-venue-name')).toBeInViewport();
   const data = structuredClone(defaultWedding);
   data.guestFeatures.opening.enabled = false;
   await publishFixture(page, data);

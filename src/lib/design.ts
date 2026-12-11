@@ -3,14 +3,14 @@ import type { BackgroundId, FontId, SectionId, TemplateId, ThemeId, WeddingData,
 export const sectionLabels: Record<SectionId, string> = {
   invitation: '초대의 말', calendar: '예식 달력', gallery: '사진 갤러리', rsvp: '참석 여부', snap: '현장 스냅', location: '오시는 길', accounts: '마음 전하실 곳', blessing: '축복의 기도',
 };
-export const sectionIds: SectionId[] = ['invitation', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'accounts', 'blessing'];
+export const sectionIds: SectionId[] = ['invitation', 'gallery', 'calendar', 'rsvp', 'snap', 'location', 'accounts', 'blessing'];
 export const defaultDesign: WeddingDesign = {
   template: 'garden', font: 'serif', background: 'plain', fontSize: 'normal', accentColor: '',
   lineSpacing: 'normal', letterSpacing: 'normal', sectionSpacing: 'normal', bodyAlignment: 'center', buttonShape: 'soft', galleryGap: 'normal',
   heroTitle: 'With you,\nalways.', heroSubtitle: '함께여서, 더 아름다운 날', closingTitle: '',
   photoShape: 'arch', coverStyle: 'auto', coverLayout: 'portrait', photoPosition: 50, photoPositionX: 50, galleryLayout: 'mosaic', showDecoration: true,
   sectionOrder: [...sectionIds], hiddenSections: [],
-  sectionTitles: { invitation: '우리, 결혼합니다.', gallery: '우리의 사진', location: '오시는 길', accounts: '마음 전하실 곳' },
+  sectionTitles: { invitation: '소중한 분들을 초대합니다', gallery: '우리의 사진', location: '오시는 길', accounts: '마음 전하실 곳' },
   showBlessing: false, blessingTitle: '우리의 가정을 위한 기도',
   blessing: '하나님, 서로에게 선물로 주신 두 사람이\n기쁠 때나 어려울 때나 사랑으로 함께하게 하소서.\n\n작은 일에도 감사하고, 서로를 위해 기도하며\n따뜻한 사랑을 나누는 가정이 되게 하소서.',
 };
@@ -124,7 +124,7 @@ export const invitationPresets = [
 
 export function getDesign(data: Pick<WeddingData, 'design'>): WeddingDesign {
   const saved = data.design;
-  const order = (saved?.sectionOrder ?? []).filter(id => sectionIds.includes(id));
+  const order = (saved?.sectionOrder?.length ? saved.sectionOrder : sectionIds).filter(id => sectionIds.includes(id));
   for (const id of sectionIds) {
     if (order.includes(id)) continue;
     const after: Partial<Record<SectionId, SectionId>> = { rsvp: 'gallery', snap: 'rsvp' };
