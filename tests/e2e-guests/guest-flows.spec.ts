@@ -123,20 +123,21 @@ test('the public portrait cover fits the phone and shows the saved names, date a
   await page.route(wedding.coverPhoto, route => route.fulfill({ path: 'public/garden-entrance-poster.jpg' }));
   await page.goto('/');
   const cover = page.locator('.invite-portrait-main');
-  const topDate = cover.locator('.invite-cover-date');
+  const time = cover.locator('.invite-hero-time');
   const names = cover.getByRole('heading', { level: 1 });
   const photo = cover.locator('.invite-cover-image');
   const details = cover.locator('.invite-hero-date');
   const venue = cover.locator('.invite-hero-venue');
-  await expect(topDate).toHaveText('2027 / 02 / 20');
+  await expect(cover.locator('.invite-cover-date')).toHaveCount(0);
   await expect(names).toHaveText(/조현범\s*·\s*권주영/);
   expect((await cover.innerText()).match(/조현범/g)).toHaveLength(1);
   expect((await cover.innerText()).match(/권주영/g)).toHaveLength(1);
   await expect(photo).toHaveAttribute('src', wedding.coverPhoto);
   await expect(photo).toHaveCSS('object-position', '38% 72%');
   await expect(cover.locator('.invite-cover')).toHaveCSS('border-top-left-radius', /50%/);
-  await expect(details).toHaveText('2027년 02월 20일 토요일 낮 12시 30분');
-  await expect(venue).toContainText('HD현대글로벌R&D센터 아산홀');
+  await expect(details).toHaveText('2027년 02월 20일 토요일');
+  await expect(time).toHaveText('낮 12시 30분');
+  await expect(venue).toContainText('HD현대그룹 글로벌 R&D센터 아산홀');
   const invitation = page.locator('[data-section="invitation"]');
   const gallery = page.locator('[data-section="gallery"]');
   await expect(invitation.getByText('INVITATION', { exact: true })).toBeVisible();
@@ -155,11 +156,11 @@ test('the public portrait cover fits the phone and shows the saved names, date a
     await page.setViewportSize({ width, height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(venue).toBeInViewport({ ratio: 1 });
-    const boxes = await Promise.all([topDate, photo, names, details, venue].map(element => element.boundingBox()));
+    const boxes = await Promise.all([photo, names, details, time, venue].map(element => element.boundingBox()));
     for (let i = 1; i < boxes.length; i++) {
       expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
     }
-    const imageBox = boxes[1]!;
+    const imageBox = boxes[0]!;
     expect(imageBox.x).toBeGreaterThan(0);
     expect(imageBox.x + imageBox.width).toBeLessThan(width);
     expect(imageBox.height).toBeGreaterThan(height * 0.52);
@@ -192,7 +193,7 @@ test('the bilingual invitation renders English and numbers in Crimson Pro and Ha
   await mockServer(page, { wedding });
   await page.goto('/');
   await expect(page.locator('main.invitation')).toHaveAttribute('data-font', 'gowun-crimson');
-  for (const selector of ['.invite-cover-date', '#our-invitation .invite-section-label', '.invite-countdown strong']) {
+  for (const selector of ['#our-invitation .invite-section-label', '.invite-countdown strong']) {
     const faces = await renderedFonts(page, selector);
     expect(faces.length, selector).toBeGreaterThan(0);
     expect(faces.every(family => family.includes('Crimson Pro')), selector).toBe(true);
