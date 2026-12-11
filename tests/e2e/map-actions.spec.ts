@@ -37,9 +37,11 @@ test('three map apps are always in one row and receive the venue pin on mobile',
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   expect(otherProviderRequests).toEqual([]);
-  const box = await location.getByRole('button', { name: '주소 복사' }).boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  const copyButton = location.getByRole('button', { name: '주소 복사' });
+  await expect(copyButton).toBeVisible();
+  // The animated section can introduce subpixel error in viewport-space bounds.
+  const box = (await copyButton.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44 - 0.001);
   expect(await page.locator('.invite-hero-date').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(13);
   const kakao = nav.getByRole('link', { name: '카카오맵', exact: true });
   const destination = 'https://map.kakao.com/link/to/' + encodeURIComponent('HD현대글로벌R&D센터') + ',37.3768838,127.1043929';
