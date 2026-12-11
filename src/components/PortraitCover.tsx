@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ceremonyDayTime } from '../lib/ceremony-date';
+import { ceremonyTime, ceremonyWeekday } from '../lib/ceremony-date';
+import { isConfirmedVenue } from '../lib/venue-map';
 import type { WeddingData } from '../lib/types';
 
 interface PortraitCoverProps {
@@ -28,11 +29,14 @@ export default function PortraitCover({ data, date, imageUrl, imageAlt, objectPo
   }, []);
 
   const [year, month, day] = data.date.split('-');
-  const place = [data.venue.name || data.venue.address, data.venue.hall].filter(Boolean).join(' ');
+  const venue = data.venue;
+  const confirmedVenue = isConfirmedVenue(venue);
+  const building = confirmedVenue ? 'HD현대그룹 글로벌 R&D센터' : venue.name || venue.address;
+  const hall = confirmedVenue && venue.hall.trim() === '1층 아산홀' ? '아산홀' : venue.hall;
+  const place = [building, hall].filter(Boolean).join(' ');
+  const time = ceremonyTime(data.time);
+
   return <div className="invite-portrait-main" ref={cover}>
-    {date && <header className="invite-portrait-heading">
-      <time className="invite-cover-date" dateTime={data.date}>{year} / {month} / {day}</time>
-    </header>}
     <div className="invite-portrait-media">
       <div className="invite-cover">
         <img className="invite-cover-image" src={imageUrl} alt={imageAlt} style={{ objectPosition }} fetchPriority="high" />
@@ -43,9 +47,11 @@ export default function PortraitCover({ data, date, imageUrl, imageAlt, objectPo
         <span>{data.groom.name || '신랑'}</span><span className="invite-portrait-dot" aria-hidden="true">·</span><span>{data.bride.name || '신부'}</span>
       </h1>
       <p className="invite-hero-date">{date
-        ? <time dateTime={data.time ? `${data.date}T${data.time}:00+09:00` : data.date}>{year}년 {month}월 {day}일 {ceremonyDayTime(date, data.time)}</time>
+        ? <time dateTime={data.date}>{year}년 {month}월 {day}일 {ceremonyWeekday(date)}</time>
         : '예식 날짜는 추후 안내드릴게요.'}</p>
-      {date && !data.time && <p>예식 시간은 추후 안내드릴게요.</p>}
+      {date && <p className="invite-hero-time">{time
+        ? <time dateTime={`${data.date}T${data.time}:00+09:00`}>{time}</time>
+        : '예식 시간은 추후 안내드릴게요.'}</p>}
       {place && <p className="invite-hero-venue">{place}</p>}
     </div>
   </div>;

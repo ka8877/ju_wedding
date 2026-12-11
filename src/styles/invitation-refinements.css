@@ -3,6 +3,8 @@
   padding-block: clamp(54px, calc(13cqw + 8px), 73px);
   text-align: center;
 }
+/* Add breathing room above the greeting across all spacing presets. */
+.invitation[data-section-spacing] [data-section='invitation'] > .invite-section-label { margin-top: 24px; }
 .invite-section-label {
   display: block;
   margin-bottom: 10px;
@@ -89,7 +91,7 @@
 .invitation .invite-directions h4 { margin-bottom: 8px; font-size: calc(15px * var(--invite-copy-scale)); font-weight: 700; }
 .invitation .invite-directions p { font-size: calc(14px * var(--invite-copy-scale)); }
 .invite-directions .venue-map-station, .invite-directions .venue-map-station-transfer { margin: 0; padding: 0; border: 0; }
-.invite-directions p + .venue-map-station { margin-top: 8px; }
+.invite-directions .venue-map-station + p { margin-top: 8px; }
 .invite-directions .venue-map-station-transfer { font-size: calc(14px * var(--invite-copy-scale)); line-height: 1.8; }
 .invitation .invite-shuttle-direction div + p { margin-top: 12px; }
 .invite-shuttle-direction button:disabled { opacity: .6; }

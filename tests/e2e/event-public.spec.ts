@@ -37,8 +37,11 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
     { id: 'bride-account', side: 'bride', bank: '테스트은행', number: '333-444', holder: '권주영' },
   ];
   await publishFixture(page, data);
-  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일 낮 12시 30분');
-  await expect(page.locator('.invite-hero-venue')).toContainText('HD현대글로벌R&D센터 아산홀');
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일');
+  await expect(page.locator('.invite-hero-time')).toHaveText('낮 12시 30분');
+  await expect(page.locator('.invite-portrait-heading')).toHaveCount(0);
+  await expect(page.locator('.invite-portrait-details .invite-korean-names')).toHaveCSS('font-weight', '700');
+  await expect(page.locator('.invite-hero-venue')).toContainText('HD현대그룹 글로벌 R&D센터 아산홀');
   await expect(page.locator('.invite-family-row').first()).toContainText('조성진 · 이진용');
   await expect(page.locator('.invite-family-row').first()).toContainText('의 장남');
   await expect(page.locator('.invite-family-row').first().locator('strong')).toHaveText('현범');
@@ -48,6 +51,9 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   expect(await page.locator('.invite-hero, .invite-content-section').evaluateAll(elements => elements.map(element => element.getAttribute('data-section') || 'cover'))).toEqual(['cover', 'invitation', 'gallery', 'calendar', 'rsvp', 'snap', 'location', 'accounts']);
   const directions = page.locator('#location .invite-directions');
   await expect(directions.getByRole('heading')).toHaveText(['지하철 이용 시', '버스 이용 시', '자가용 이용 시', '주차안내', data.guestFeatures.shuttle.title]);
+  const subway = directions.locator(':scope > div').first();
+  await expect(subway.locator('h4 + .venue-map-station + p')).toHaveText(data.venue.subway);
+  await expect(subway.getByRole('link', { name: '정자역 정보' })).toBeVisible();
   await expect(directions.getByText(data.venue.bus, { exact: true })).toHaveCount(1);
   await expect(directions.getByText(data.venue.parking, { exact: true })).toBeVisible();
   const rows = directions.locator(':scope > div');

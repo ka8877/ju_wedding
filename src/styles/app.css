@@ -1,7 +1,7 @@
 
 /* Crimson Pro takes Latin letters and numerals. The browser falls back to
    Gowun Dodum for Hangul, even when both scripts share a single text node. */
-:root { --invite-bilingual-font: 'Crimson Pro Variable', 'Gowun Dodum', 'Malgun Gothic', sans-serif; }
+:root { --invite-bilingual-font: 'Crimson Pro', 'Gowun Dodum', 'Malgun Gothic', sans-serif; }
 :root{font-family:'Noto Sans KR',sans-serif;color:#353b30;background:#eceee7;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;font-weight:400}
 *{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{cursor:wait;opacity:.55}a{color:inherit}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #7c8b59;outline-offset:4px}button svg,a svg{flex-shrink:0}img{max-width:100%}::selection{background:#dce1cb}
 .app-preview-note{padding:11px 18px;text-align:center;font-size:10px;letter-spacing:.06em;color:var(--invite-ink);border-bottom:1px solid var(--invite-line)}

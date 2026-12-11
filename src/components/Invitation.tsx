@@ -272,8 +272,8 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
         {(directions.length > 0 || showShuttle || showShuttleSignup) && <div className="invite-directions">
           {directions.map(({ label, note, details }) => <div key={label}>
             <h4>{label}</h4>
-            {Boolean(note.trim()) && <p className="invite-preserve">{note}</p>}
             {details}
+            {Boolean(note.trim()) && <p className="invite-preserve">{note}</p>}
           </div>)}
           {(showShuttle || showShuttleSignup) && <div className="invite-shuttle-direction">
             <h4>{shuttle.title.trim() || '대절버스 이용 안내'}</h4>

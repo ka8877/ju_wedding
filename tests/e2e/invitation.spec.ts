@@ -36,17 +36,20 @@ test('admins can drag photos on mobile and desktop and save the new order', asyn
   };
 
   await grid.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  // Wait for the compositor to apply the scroll before using viewport touch coordinates.
+  await handle(1).tap({ trial: true });
   const from = await position(1);
   const to = await position(4);
   const touch = await page.context().newCDPSession(page);
   try {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-    for (const progress of [.15, .4, .75, 1]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + 12, y: from.y + 12 }] });
+    await expect(page.locator('.editor-photo-drag-preview')).toBeVisible();
+    for (const progress of [.4, .75, 1]) {
       const x = Math.round(from.x + (to.x - from.x) * progress);
       const y = Math.round(from.y + (to.y - from.y) * progress);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
     }
-    await expect(page.locator('.editor-photo-drag-preview')).toBeVisible();
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } finally { await touch.detach(); }
   await expect.poll(order).toEqual(['예식장', '산책', '노을', '정원']);
@@ -63,6 +66,7 @@ test('admins can drag photos on mobile and desktop and save the new order', asyn
 
   await handle(1).focus();
   await page.keyboard.press('Space');
+  await expect(page.locator('.editor-photo-drag-preview')).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Escape');
   await expect(page.locator('.editor-photo-drag-preview')).toHaveCount(0);
@@ -78,8 +82,9 @@ test('mobile invitation shows the confirmed couple information and has no horizo
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/조현범\s*·\s*권주영/);
-  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일 낮 12시 30분');
-  await expect(page.getByText('HD현대글로벌R&D센터 아산홀').first()).toBeVisible();
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일');
+  await expect(page.locator('.invite-hero-time')).toHaveText('낮 12시 30분');
+  await expect(page.getByText('HD현대그룹 글로벌 R&D센터 아산홀').first()).toBeVisible();
   await expect(page.getByRole('img', { name: /웨딩 일러스트/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator('main.invitation a[href="#/admin"]')).toHaveCount(0);
@@ -164,7 +169,8 @@ test('drafts, photo upload, place selection, publication and account copy work e
   await expect(page.locator('.editor-notice')).toContainText('이 기기의 미리보기에 반영했어요');
   await page.goto('/');
   await expect(page.locator('.invitation')).toHaveAttribute('data-theme', 'rose');
-  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 05월 22일 토요일 오후 2시 30분');
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 05월 22일 토요일');
+  await expect(page.locator('.invite-hero-time')).toHaveText('오후 2시 30분');
   await expect(page.getByText('고린도전서 13:13')).toHaveCount(0);
   await page.getByRole('button', { name: '캘린더에 저장', exact: true }).click();
   const calendarDialog = page.getByRole('dialog', { name: '캘린더에 저장' });
