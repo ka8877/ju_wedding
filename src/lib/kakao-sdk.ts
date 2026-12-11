@@ -18,7 +18,7 @@ export const kakaoSdkUrl = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min
 let loading: Promise<KakaoSdk> | undefined;
 
 export function loadKakaoSdk(): Promise<KakaoSdk> {
-  if (window.Kakao?.init) return Promise.resolve(window.Kakao);
+  if (typeof window.Kakao?.isInitialized === 'function') return Promise.resolve(window.Kakao);
   if (loading) return loading;
   loading = new Promise<KakaoSdk>((resolve, reject) => {
     const script = document.createElement('script');
@@ -28,7 +28,7 @@ export function loadKakaoSdk(): Promise<KakaoSdk> {
     script.onerror = fail;
     script.onload = () => {
       clearTimeout(timer);
-      if (window.Kakao?.init) resolve(window.Kakao); else fail();
+      if (typeof window.Kakao?.isInitialized === 'function') resolve(window.Kakao); else fail();
     };
     document.head.appendChild(script);
   });
