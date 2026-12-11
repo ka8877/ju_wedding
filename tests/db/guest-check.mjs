@@ -12,6 +12,7 @@ const baseMigration = await readFile(new URL('../../supabase/migrations/001_wedd
 const migration = await readFile(new URL('../../supabase/migrations/002_guest_features.sql', import.meta.url), 'utf8');
 const visibilityMigration = await readFile(new URL('../../supabase/migrations/20261126141821_guest_invitation_visibility.sql', import.meta.url), 'utf8');
 const routeMigration = await readFile(new URL('../../supabase/migrations/20261211043811_retire_daejeon_shuttle.sql', import.meta.url), 'utf8');
+const registrationMigration = await readFile(new URL('../../supabase/migrations/20261211070546_enforce_shuttle_registration.sql', import.meta.url), 'utf8');
 let count = 0;
 let published;
 let uploadedPath;
@@ -71,6 +72,45 @@ try {
       db.query('select shuttle from public.wedding_rsvps where id=$1', [id]));
     assert.equal(saved.rows[0].shuttle, 'daejeon');
     await db.query('delete from public.wedding_rsvps where id=$1', [id]);
+  });
+  await test('closing published shuttle sign-ups protects existing bookings and leaves ordinary RSVP available', async () => {
+    const request = (changes = {}, token = client) => as('anon', null, () => submit(payload(changes), token));
+    const original = (await request()).rows[0].receipt;
+    await publish({ ...published, guestFeatures: { ...published.guestFeatures, shuttle: { registrationEnabled: false, enabled: true, gyeongju: '경주역 출발' } } });
+    await db.exec(registrationMigration);
+    await db.exec(registrationMigration);
+    const closed = { code: 'PT409', message: 'shuttle_registration_closed' };
+    assert.deepEqual((await request()).rows[0].receipt, original);
+    await assert.rejects(request({ guests: 3 }), closed);
+    await assert.rejects(request({}, client2), closed);
+    const ordinary = (await request({ shuttle: 'none' }, client2)).rows[0].receipt;
+    await assert.rejects(request({}, client2), closed);
+    const records = (await db.query('select id,shuttle,guests from public.wedding_rsvps order by client_token')).rows;
+    assert.deepEqual(records, [{ id: original.id, shuttle: 'gyeongju', guests: 2 }, { id: ordinary.id, shuttle: 'none', guests: 2 }]);
+    assert.deepEqual((await request({ attending: false, guests: 0 })).rows[0].receipt, original);
+    const cancelled = (await db.query('select shuttle from public.wedding_rsvps where id=$1', [original.id])).rows[0];
+    assert.equal(cancelled.shuttle, 'none');
+    await db.exec('delete from public.wedding_rsvps');
+    await publish(published);
+  });
+  await test('shuttle registration follows the explicit flag or the legacy switch and hidden section, independently of directions text', async () => {
+    for (const [shuttle, hiddenSections, allowed] of [
+      [undefined, [], true],
+      [{ enabled: true, gyeongju: '' }, [], true],
+      [{ enabled: false, gyeongju: '경주역' }, [], false],
+      [{ enabled: true, gyeongju: '경주역' }, ['shuttle'], false],
+      [{ enabled: false, registrationEnabled: true, gyeongju: '' }, ['shuttle'], true],
+    ]) {
+      await publish({ ...published, guestFeatures: { ...published.guestFeatures, shuttle }, design: { hiddenSections } });
+      const request = () => as('anon', null, () => submit(payload()));
+      if (allowed) {
+        assert.ok((await request()).rows[0].receipt.id);
+        await db.exec('delete from public.wedding_rsvps');
+      } else {
+        await assert.rejects(request, { code: 'PT409', message: 'shuttle_registration_closed' });
+      }
+    }
+    await publish(published);
   });
   await test('pausing keeps both copies for the admin and closes all guest entry points until reopening', async () => {
     await as('authenticated', admin, () => db.exec("update public.wedding_content set guest_access_open=false where id='main'"));
@@ -218,7 +258,7 @@ try {
     const rows = (await db.query("select relrowsecurity from pg_class where relname in ('wedding_rsvps','wedding_guest_photos')")).rows;
     assert.equal(rows.length, 2); assert.ok(rows.every(row => row.relrowsecurity));
   });
-  assert.equal(count, 25);
+  assert.equal(count, 27);
   console.log(`Completed ${count} guest feature policy checks against real PGlite PostgreSQL.`);
   console.log('Scope: SQL, date gate and RLS execution with mocked Supabase platform schemas. Hosted Auth, Storage API file validation, signed URLs and upload transport need separate verification.');
 } finally { await db.close(); }

@@ -35,7 +35,7 @@ export interface WeddingGuestFeatures {
   gallery: { collapsedRows: number; };
   rsvp: { enabled: boolean; title: string; groomMessage: string; brideMessage: string; note: string; };
   snap: { enabled: boolean; title: string; openDate: string; message: string; };
-  shuttle: { enabled: boolean; title: string; gyeongju: string; };
+  shuttle: { enabled: boolean; registrationEnabled: boolean; title: string; gyeongju: string; };
   sharing: { kakaoJavascriptKey: string; thumbnailUrl: string; };
 }
 export interface WeddingDesign {

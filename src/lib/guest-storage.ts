@@ -61,6 +61,9 @@ export async function submitRsvp(input: RsvpInput, requestToken?: string): Promi
   if (requestToken !== undefined && (typeof requestToken !== 'string' || !uuidPattern.test(requestToken))) throw new Error('응답 접수 정보를 확인하지 못했어요. 창을 닫고 다시 열어 주세요.');
   if (!guestClient) throw new Error(localMessage);
   const { data, error } = await guestClient.rpc('submit_wedding_rsvp', { p_payload: payload, p_client_token: requestToken ?? clientToken() });
+  if (error?.code === 'PT409' && error.message === 'shuttle_registration_closed') {
+    throw new Error('경주 대절버스 신청이 마감됐어요. 대절버스 이용을 해제하고 참석 응답을 보내 주세요.');
+  }
   if (error) throw new Error(missingSchema(error) ? guestPendingMessage : error.code === 'P0001' ? '지금은 참석 응답을 접수할 수 없어요. 신랑·신부에게 직접 연락해 주세요.' : '응답을 전달하지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.');
   if (!data || typeof data.id !== 'string' || typeof data.created_at !== 'string' || !Number.isFinite(Date.parse(data.created_at))) throw new Error('접수 결과를 확인하지 못했어요. 다시 전달하거나 신랑·신부에게 문의해 주세요.');
   return { id: data.id, createdAt: data.created_at };

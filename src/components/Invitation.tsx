@@ -58,6 +58,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const [copied, setCopied] = useState('');
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
+  const [shuttleButtonHost, setShuttleButtonHost] = useState<HTMLDivElement | null>(null);
   const [galleryExpanded, setGalleryExpanded] = useState(false);
   const [now, setNow] = useState(Date.now());
   const contactDialog = useRef<HTMLDialogElement>(null);
@@ -143,7 +144,8 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
 
   const available: Record<SectionId, boolean> = { invitation: true, calendar: Boolean(date), gallery: preview || data.photos.length > 0, rsvp: features.rsvp.enabled, snap: features.snap.enabled, location: true, accounts: data.accounts.length > 0, blessing: Boolean(design.showBlessing && design.blessing) };
   const visibleSections = [...new Set([...design.sectionOrder, ...sectionIds])].filter(id => !design.hiddenSections.includes(id) && available[id]);
-  const shortcuts = sectionLinks.filter(link => visibleSections.includes(link.section) && (link.section !== 'location' || hasVenue || showShuttle));
+  const showShuttleSignup = shuttle.registrationEnabled && visibleSections.includes('rsvp');
+  const shortcuts = sectionLinks.filter(link => visibleSections.includes(link.section) && (link.section !== 'location' || hasVenue || showShuttle || showShuttleSignup));
   useEffect(() => {
     // The invitation mounts after the public read; the browser may already have tried its fragment scroll.
     if (preview) return;
@@ -214,7 +216,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
         <h2>{design.sectionTitles.gallery}</h2>
         {data.photos.length > 0 ? <><div id={galleryId} className={`invite-gallery invite-gallery--${design.galleryLayout}`}>{galleryPhotos.map((photo, index) => <button className={`invite-gallery-item${design.galleryLayout === 'mosaic' ? index % 5 < 2 ? ' invite-gallery-item--half' : ' invite-gallery-item--third' : ''}`} key={photo.id} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setLightbox(index); }} aria-label={`${photo.alt || '웨딩 사진'} ${index + 1} 크게 보기`}><img src={photo.url} alt={photo.alt || `함께한 순간 ${index + 1}`} loading="lazy" /><span><ArrowUpRight size={20} /></span></button>)}</div>{data.photos.length > galleryLimit && <button className="invite-outline-button invite-gallery-toggle" type="button" aria-expanded={galleryExpanded} aria-controls={galleryId} onClick={() => setGalleryExpanded(value => !value)}>{galleryExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}{galleryExpanded ? '갤러리 접기' : `갤러리 펼쳐보기 (${data.photos.length}장)`}</button>}</> : <div className="invite-gallery-empty"><p>사진을 추가하면 이곳에 표시돼요.</p></div>}
       </section>),
-    rsvp: (<section data-section="rsvp" id="rsvp" tabIndex={-1} className="invite-section invite-rsvp-section invite-reveal invite-content-section"><h2>{features.rsvp.title}</h2><GuestRsvp data={data} preview={preview} /></section>),
+    rsvp: (<section data-section="rsvp" id="rsvp" tabIndex={-1} className="invite-section invite-rsvp-section invite-reveal invite-content-section"><h2>{features.rsvp.title}</h2><GuestRsvp data={data} preview={preview} shuttleButtonHost={shuttleButtonHost} /></section>),
     snap: (<section data-section="snap" className="invite-section invite-snap-section invite-reveal invite-content-section"><h2>{features.snap.title}</h2><GuestSnap data={data} preview={preview} /></section>),
     location: (<section data-section="location" id="location" tabIndex={-1} className="invite-section invite-location-section invite-reveal invite-content-section">
         <h2>{design.sectionTitles.location}</h2>
@@ -229,9 +231,12 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
           <VenueMap venue={data.venue} className="invite-venue-map" />
           <VenueDirections venue={data.venue} />
         </> : <div className="invite-venue-pending"><MapPin size={25} strokeWidth={1} /><p>소중한 분들을 모실 공간을<br />정성껏 준비하고 있어요.</p><span>장소가 정해지면 이곳에서 안내드릴게요.</span></div>}
-        {(directions.length > 0 || showShuttle) && <div className="invite-directions">
+        {(directions.length > 0 || showShuttle || showShuttleSignup) && <div className="invite-directions">
           {directions.map(([label, note]) => <div key={label}><h4>{label}</h4><p className="invite-preserve">{note}</p></div>)}
-          {showShuttle && <div className="invite-shuttle-direction"><h4>{shuttle.title.trim() || '경주 대절버스'}</h4><p className="invite-preserve">{shuttle.gyeongju}</p></div>}
+          {(showShuttle || showShuttleSignup) && <div className="invite-shuttle-direction">
+            {showShuttle && <><h4>{shuttle.title.trim() || '경주 대절버스'}</h4><p className="invite-preserve">{shuttle.gyeongju}</p></>}
+            {showShuttleSignup && <div ref={setShuttleButtonHost} />}
+          </div>}
         </div>}
       </section>),
     accounts: (data.accounts.length > 0 && <section data-section="accounts" className="invite-section invite-accounts invite-reveal invite-content-section"><h2>{design.sectionTitles.accounts}</h2><p className="invite-subtitle">보내주시는 따뜻한 마음, 소중히 간직하겠습니다.</p>{(['groom', 'bride'] as const).map(side => {

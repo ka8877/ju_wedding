@@ -19,7 +19,7 @@ const data = () => {
   return wedding;
 };
 
-interface ServerOptions { unavailable?: boolean; snapOpen?: boolean; rejectRsvp?: boolean; failFirstRsvp?: boolean; failSecondPhoto?: boolean; wedding?: WeddingData }
+interface ServerOptions { unavailable?: boolean; snapOpen?: boolean; rejectRsvp?: boolean; shuttleClosed?: boolean; failFirstRsvp?: boolean; failSecondPhoto?: boolean; wedding?: WeddingData }
 async function mockServer(page: Page, options: ServerOptions = {}) {
   const requests: { path: string; method: string; payload: Record<string, unknown> | null }[] = [];
   let reservation = 0;
@@ -37,6 +37,9 @@ async function mockServer(page: Page, options: ServerOptions = {}) {
     if (path.endsWith('/rpc/submit_wedding_rsvp')) {
       submission += 1;
       if (options.rejectRsvp) return route.fulfill({ status: 400, json: { code: 'P0001', message: 'responses closed' } });
+      if (options.shuttleClosed && (payload?.p_payload as { shuttle?: string })?.shuttle === 'gyeongju') {
+        return route.fulfill({ status: 409, json: { code: 'PT409', message: 'shuttle_registration_closed' } });
+      }
       if (options.failFirstRsvp && submission === 1) return route.fulfill({ status: 503, json: { message: 'temporary failure' } });
       return route.fulfill({ json: { id: `confirmed-rsvp-${submission}`, created_at: timestamp } });
     }
@@ -60,6 +63,10 @@ async function openRsvp(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: '참석 여부 전하기', exact: true }).click();
   return page.getByRole('dialog', { name: '참석 여부를 알려주세요', exact: true });
+}
+
+function shuttleRegistration(page: Page) {
+  return page.locator('#location').getByRole('button', { name: '경주 대절버스 신청', exact: true });
 }
 
 async function fillRsvp(page: Page) {
@@ -169,18 +176,60 @@ test('missing storage setup never accepts a fake RSVP or photograph', async ({ p
   const requests = await mockServer(page, { unavailable: true });
   await page.goto('/');
   await expect(page.getByRole('button', { name: '참석 여부 전하기', exact: true })).toBeDisabled();
+  await expect(shuttleRegistration(page)).toBeDisabled();
   await expect(page.getByText('참석 응답 접수를 준비하고 있어요.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '현장 사진 올리기', exact: true })).toBeDisabled();
   expect(requests.some(request => /submit_wedding_rsvp|reserve_wedding_guest_photo/.test(request.path))).toBe(false);
   await expect(page.getByText('전달되었습니다', { exact: true })).toHaveCount(0);
 });
 
-test('unconfigured shuttle routes are omitted from the invitation and RSVP choices', async ({ page }) => {
+test('guests register for the Gyeongju shuttle directly from directions before a timetable is published', async ({ page }) => {
   const wedding = data();
+  wedding.guestFeatures.opening.enabled = false;
   wedding.guestFeatures.shuttle.gyeongju = '';
+  wedding.guestFeatures.shuttle.registrationEnabled = true;
   const requests = await mockServer(page, { wedding });
-  const dialog = await openRsvp(page);
-  await expect(page.locator('#location .invite-shuttle-direction')).toHaveCount(0);
+  await page.goto('/#location');
+  const register = shuttleRegistration(page);
+  const location = page.locator('#location');
+  await expect(location).not.toContainText(wedding.guestFeatures.shuttle.title);
+  await expect(register).toBeEnabled();
+  await register.click();
+  const dialog = page.getByRole('dialog', { name: '경주 대절버스 신청', exact: true });
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(dialog.getByRole('radio', { name: '참석합니다', exact: true })).toBeChecked();
+  await expect(dialog.getByLabel('대절버스 이용 의사')).toHaveValue('gyeongju');
+  await dialog.getByRole('button', { name: '신부측', exact: true }).click();
+  await dialog.getByLabel('성함', { exact: true }).fill('경주 하객');
+  await dialog.getByLabel('참석 인원 · 본인 포함').selectOption('2');
+  await dialog.getByRole('textbox', { name: /연락처/ }).fill('010-0000-1234');
+  await dialog.getByRole('checkbox', { name: /응답 내용을 전달하는 데 동의/ }).check();
+  await dialog.getByRole('button', { name: '전달하기', exact: true }).click();
+  const receipt = page.getByRole('dialog', { name: '전달되었습니다', exact: true });
+  await expect(receipt).toContainText('경주');
+  await expect(receipt).toContainText('010-0000-1234');
+  const submissions = requests.filter(request => request.path.endsWith('/rpc/submit_wedding_rsvp'));
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0].payload?.p_payload).toMatchObject({
+    attending: true, name: '경주 하객', side: 'bride', phone: '010-0000-1234', guests: 2, shuttle: 'gyeongju', consent: true,
+  });
+  await receipt.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(register).toBeFocused();
+  await page.getByRole('button', { name: '참석 여부 전하기', exact: true }).click();
+  const generalRsvp = page.getByRole('dialog', { name: '참석 여부를 알려주세요', exact: true });
+  await expect(generalRsvp.getByLabel('대절버스 이용 의사')).toHaveValue('none');
+  await expect(generalRsvp.getByLabel('성함', { exact: true })).toBeEmpty();
+});
+
+test('published shuttle directions can remain visible after registration closes', async ({ page }) => {
+  const wedding = data();
+  wedding.guestFeatures.shuttle.registrationEnabled = false;
+  const requests = await mockServer(page, { wedding });
+  await page.goto('/#location');
+  await expect(page.locator('#location .invite-shuttle-direction')).toContainText(wedding.guestFeatures.shuttle.gyeongju);
+  await expect(shuttleRegistration(page)).toHaveCount(0);
+  await page.getByRole('button', { name: '참석 여부 전하기', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '참석 여부를 알려주세요', exact: true });
   await expect(dialog.getByLabel('대절버스 이용 의사')).toHaveCount(0);
   await dialog.getByRole('button', { name: '신랑측', exact: true }).click();
   await dialog.getByRole('textbox', { name: '성함', exact: true }).fill('버스 없는 하객');
@@ -193,21 +242,83 @@ test('unconfigured shuttle routes are omitted from the invitation and RSVP choic
 
 test('only published shuttle routes are offered and a removed route cannot remain in an open RSVP', async ({ page }) => {
   const wedding = data();
+  wedding.guestFeatures.shuttle.enabled = false;
+  wedding.guestFeatures.shuttle.registrationEnabled = true;
+  wedding.guestFeatures.opening.enabled = false;
   const requests = await mockServer(page, { wedding });
-  const dialog = await openRsvp(page);
+  await page.goto('/');
+  await expect(page.locator('#location')).not.toContainText(wedding.guestFeatures.shuttle.gyeongju);
+  const register = shuttleRegistration(page);
+  await register.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName('경주 대절버스 신청');
   const shuttle = dialog.getByLabel('대절버스 이용 의사');
   await expect(shuttle.getByRole('option')).toHaveText(['이용하지 않아요', '경주 출발']);
-  await shuttle.selectOption('gyeongju');
+  await expect(shuttle).toHaveValue('gyeongju');
   await dialog.getByRole('button', { name: '신랑측', exact: true }).click();
   await dialog.getByRole('textbox', { name: '성함', exact: true }).fill('변경 안내 하객');
   await dialog.getByRole('checkbox', { name: /응답 내용을 전달하는 데 동의/ }).check();
-  wedding.guestFeatures.shuttle.enabled = false;
+  wedding.guestFeatures.shuttle.registrationEnabled = false;
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(dialog).toHaveAccessibleName('참석 여부를 알려주세요');
   await expect(shuttle).toHaveCount(0);
   await dialog.getByRole('button', { name: '전달하기', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: '전달되었습니다', exact: true })).toBeVisible();
+  const receipt = page.getByRole('dialog', { name: '전달되었습니다', exact: true });
+  await expect(receipt).toBeVisible();
   const submission = requests.find(request => request.path.endsWith('/rpc/submit_wedding_rsvp'));
   expect(submission?.payload?.p_payload).toMatchObject({ shuttle: 'none' });
+  await receipt.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(register).toHaveCount(0);
+});
+
+test('hiding attendance removes shuttle registration and preserves the published directions', async ({ page }) => {
+  const wedding = data();
+  wedding.design.hiddenSections = ['rsvp'];
+  await mockServer(page, { wedding });
+  await page.goto('/#location');
+  await expect(page.locator('#location')).toContainText(wedding.guestFeatures.shuttle.gyeongju);
+  await expect(shuttleRegistration(page)).toHaveCount(0);
+  await expect(page.locator('[data-section="rsvp"]')).toHaveCount(0);
+});
+
+test('when shuttle booking closes at submission, the guest can send ordinary attendance using the same form', async ({ page }) => {
+  const requests = await mockServer(page, { shuttleClosed: true });
+  await page.goto('/#location');
+  await shuttleRegistration(page).click();
+  const dialog = page.getByRole('dialog', { name: '경주 대절버스 신청', exact: true });
+  await dialog.getByRole('button', { name: '신랑측', exact: true }).click();
+  const name = dialog.getByLabel('성함', { exact: true });
+  await name.fill('노선 마감 하객');
+  await dialog.getByRole('checkbox', { name: /응답 내용을 전달하는 데 동의/ }).check();
+  const send = dialog.getByRole('button', { name: '전달하기', exact: true });
+  await send.click();
+  await expect(dialog.getByRole('alert')).toContainText('경주 대절버스 신청이 마감됐어요');
+  await expect(name).toHaveValue('노선 마감 하객');
+  await expect(page.getByRole('dialog', { name: '전달되었습니다', exact: true })).toHaveCount(0);
+  await dialog.getByLabel('대절버스 이용 의사').selectOption('none');
+  await send.click();
+  const receipt = page.getByRole('dialog', { name: '전달되었습니다', exact: true });
+  await expect(receipt).toContainText('이용 안 함');
+  const submissions = requests.filter(request => request.path.endsWith('/rpc/submit_wedding_rsvp'));
+  expect(submissions).toHaveLength(2);
+  expect(submissions[1].payload?.p_payload).toMatchObject({ shuttle: 'none', attending: true, name: '노선 마감 하객' });
+});
+
+test('the editor can preview shuttle registration without sending a guest response', async ({ page }) => {
+  const requests = await mockServer(page);
+  await mockAdminSession(page);
+  await page.goto('/#/admin');
+  await page.getByRole('button', { name: '미리보기', exact: true }).click();
+  await shuttleRegistration(page).click();
+  const dialog = page.getByRole('dialog', { name: '경주 대절버스 신청', exact: true });
+  await expect(dialog.getByLabel('대절버스 이용 의사')).toHaveValue('gyeongju');
+  await dialog.getByRole('button', { name: '신랑측', exact: true }).click();
+  await dialog.getByLabel('성함', { exact: true }).fill('미리보기 하객');
+  await dialog.getByRole('checkbox', { name: /응답 내용을 전달하는 데 동의/ }).check();
+  await expect(dialog.getByRole('button', { name: '전달하기', exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(requests.some(request => request.path.endsWith('/rpc/submit_wedding_rsvp'))).toBe(false);
 });
 
 test('a server-rejected RSVP remains editable and never shows a successful receipt', async ({ page }) => {

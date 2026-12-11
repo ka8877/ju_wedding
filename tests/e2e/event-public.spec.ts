@@ -64,8 +64,10 @@ test('empty gallery and shuttle details do not add unfinished sections to the gu
   await expect(page.locator('[data-section="gallery"]')).toHaveCount(0);
   await expect(page.locator('[data-section="shuttle"]')).toHaveCount(0);
   await expect(page.locator('.invite-gallery-empty')).toHaveCount(0);
-  await expect(page.locator('.invite-shuttle-direction')).toHaveCount(0);
-  await expect(page.locator('[data-section="location"]')).toHaveCount(1);
+  const location = page.locator('[data-section="location"]');
+  await expect(location.locator('.invite-shuttle-direction h4, .invite-shuttle-direction p')).toHaveCount(0);
+  await expect(location.getByRole('button', { name: '경주 대절버스 신청', exact: true })).toBeVisible();
+  await expect(location).not.toContainText('이전 청첩장에 남은 대전 안내');
 });
 
 test('collage starts with three mixed two/three-photo rows and expands without losing album order', async ({ page }) => {

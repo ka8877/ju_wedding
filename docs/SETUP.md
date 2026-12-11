@@ -18,7 +18,7 @@
 
 ### 2. 저장소와 주영님 계정 준비
 
-1. [이 프로젝트의 SQL Editor](https://supabase.com/dashboard/project/fasdkmqdgukptnuvofwp/sql/new)에서 [001_wedding.sql](../supabase/migrations/001_wedding.sql), [002_guest_features.sql](../supabase/migrations/002_guest_features.sql), [하객 공개 설정 SQL](../supabase/migrations/20261126141821_guest_invitation_visibility.sql), [대절버스 노선 설정 SQL](../supabase/migrations/20261211043811_retire_daejeon_shuttle.sql)을 순서대로 실행합니다. 사이트 연결 안내의 **초기 설정 SQL 복사**는 네 파일을 함께 복사합니다. 재실행해도 기존 청첩장과 관리자 등록은 유지됩니다.
+1. [이 프로젝트의 SQL Editor](https://supabase.com/dashboard/project/fasdkmqdgukptnuvofwp/sql/new)에서 [001_wedding.sql](../supabase/migrations/001_wedding.sql), [002_guest_features.sql](../supabase/migrations/002_guest_features.sql), [하객 공개 설정 SQL](../supabase/migrations/20261126141821_guest_invitation_visibility.sql), [대절버스 노선 설정 SQL](../supabase/migrations/20261211043811_retire_daejeon_shuttle.sql), [경주 대절버스 신청 설정 SQL](../supabase/migrations/20261211070546_enforce_shuttle_registration.sql)을 순서대로 실행합니다. 사이트 연결 안내의 **초기 설정 SQL 복사**는 다섯 파일을 함께 복사합니다. 재실행해도 기존 청첩장과 관리자 등록은 유지됩니다.
 2. [이 프로젝트의 사용자 관리](https://supabase.com/dashboard/project/fasdkmqdgukptnuvofwp/auth/users)에서 **Add user → Create new user**를 선택하고 주영님이 사용할 이메일과 비밀번호로 사용자를 만듭니다. **Auto Confirm User**를 켭니다. 비밀번호는 채팅이나 저장소에 적지 않습니다.
 3. SQL Editor에서 실제 이메일을 넣어 관리자 자격을 등록합니다.
 
@@ -190,7 +190,7 @@ npm run check:connection
 
 기존 저장 내용과 백업에는 새 항목의 기본값을 보완해서 읽습니다. 코드를 배포하는 과정에서 초안이나 공개 내용을 다시 저장하지 않습니다. 새 선택은 기존의 초안 저장·미리보기·공개 반영 흐름으로 저장합니다.
 
-관리자 **예식 장소 → 오시는 길 안내**에 입력한 경주 대절버스 내용은 교통 안내 마지막에 표시됩니다. 하객은 참석 응답에서 경주 출발을 선택할 수 있습니다. 안내를 비우거나 끄면 버스 질문이 사라집니다. 이미 접수된 응답은 변경하지 않습니다.
+관리자 **예식 장소 → 오시는 길 안내**에 입력한 경주 대절버스 내용은 교통 안내 마지막에 표시됩니다. **대절버스 안내 표시**는 안내문의 공개를, **경주 대절버스 신청 받기**는 참석 응답에서의 경주 출발 선택을 관리합니다. 탑승 장소와 시간이 정해지기 전에도 신청을 받을 수 있습니다. 기존 청첩장의 신청 설정은 이전 대절버스 표시 설정을 이어받습니다.
 
 ## 입장 효과와 미리보기
 
