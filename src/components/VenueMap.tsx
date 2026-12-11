@@ -7,7 +7,7 @@ import { geocodeNaverAddresses, loadNaverMaps, NaverMapError, onNaverMapAuthFail
 import type { MapInstance, MarkerInstance, NaverMaps } from '../lib/naver-maps';
 import '../styles/venue-map.css';
 
-interface VenueMapProps { venue: Venue; title?: string; className?: string; showStationDetails?: boolean; }
+interface VenueMapProps { venue: Venue; title?: string; className?: string; fixedCenter?: boolean; showStationDetails?: boolean; }
 type MapStatus = 'loading' | 'ready' | 'error';
 type Station = NonNullable<ReturnType<typeof getVenueStation>>;
 
@@ -40,7 +40,7 @@ function markerLabel(name: string, kind: 'venue' | 'station') {
   return label;
 }
 
-export default function VenueMap({ venue, title, className = '', showStationDetails = false }: VenueMapProps) {
+export default function VenueMap({ venue, title, className = '', fixedCenter = false, showStationDetails = false }: VenueMapProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
@@ -107,9 +107,14 @@ export default function VenueMap({ venue, title, className = '', showStationDeta
         const position = new sdk.LatLng(pin.lat, pin.lng);
         const createMap = () => {
           map = new sdk.Map(element, {
-            center: position, zoom: 17, zoomControl: true, mapDataControl: true,
+            center: position, zoom: 17, zoomControl: !fixedCenter, mapDataControl: true,
             logoControl: true, scaleControl: true, scrollWheel: false,
-            ...(sdk.Position ? { zoomControlOptions: { position: sdk.Position.TOP_RIGHT } } : {}),
+            ...(fixedCenter && {
+              draggable: false, pinchZoom: false, keyboardShortcuts: false,
+              disableDoubleClickZoom: true, disableDoubleTapZoom: true,
+              disableTwoFingerTapZoom: true, disableKineticPan: true,
+            }),
+            ...(!fixedCenter && sdk.Position ? { zoomControlOptions: { position: sdk.Position.TOP_RIGHT } } : {}),
           });
           const ready = () => {
             if (cancelled || failed || initialized) return;
@@ -158,7 +163,7 @@ export default function VenueMap({ venue, title, className = '', showStationDeta
       cancelled = true; clearTimeout(debounce); clearTimeout(mapTimer);
       stopWatchingAuth(); destroy();
     };
-  }, [clientId, lat, lng, address, venueName, requestKey, station]);
+  }, [clientId, lat, lng, address, venueName, requestKey, station, fixedCenter]);
 
   return <div className={`venue-map ${className}`} data-map-provider="naver" data-map-state={configured ? status : 'unconfigured'}>
     {!naverReady && <div className="venue-map-status" role={configured ? status === 'error' ? 'alert' : 'status' : 'note'}>
@@ -168,7 +173,7 @@ export default function VenueMap({ venue, title, className = '', showStationDeta
         <a href={getNaverVenueUrl(venue)} target="_blank" rel="noreferrer">네이버 지도에서 보기<ArrowUpRight size={13} /></a>
       </div>
     </div>}
-    {configured && <div ref={frame} className={`venue-map-frame${naverReady ? ' is-ready' : ' is-pending'}`} aria-hidden={!naverReady}>
+    {configured && <div ref={frame} className={`venue-map-frame${fixedCenter ? ' venue-map-frame--fixed' : ''}${naverReady ? ' is-ready' : ' is-pending'}`} aria-hidden={!naverReady}>
       <div className={`venue-map-naver${naverReady ? ' is-ready' : ''}`} ref={canvas} role="region" aria-label={`${mapTitle} · 네이버 지도`} aria-hidden={!naverReady} />
     </div>}
     {showStationDetails && station && <VenueStationInfo station={station} showTransfer={!venue.bus.trim() && !venue.transport.trim()} />}

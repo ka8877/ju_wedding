@@ -5,6 +5,12 @@ import { jeongjaStation } from '../../src/lib/venue-map';
 import type { Venue, WeddingData } from '../../src/lib/types';
 import { naverSdkMock } from './naver-sdk-mock';
 
+const fixedGuestOptions = {
+  draggable: false, pinchZoom: false, scrollWheel: false, keyboardShortcuts: false,
+  disableDoubleClickZoom: true, disableDoubleTapZoom: true, disableTwoFingerTapZoom: true, disableKineticPan: true,
+  zoomControl: false, mapDataControl: true, logoControl: true, scaleControl: true,
+};
+
 const googleRequests = new WeakMap<Page, string[]>();
 test.beforeEach(({ page }) => {
   const requests: string[] = [];
@@ -99,6 +105,7 @@ test('the 3:2 guest map keeps the venue centered in portrait and landscape', asy
   const pin = (await marker.getAttribute('data-position'))!;
   await expect(map).toHaveAttribute('data-center', pin);
   await expect(map).toHaveAttribute('data-zoom', '17');
+  expect(JSON.parse((await map.getAttribute('data-options'))!)).toMatchObject(fixedGuestOptions);
   const frame = location.locator('.venue-map-frame');
   for (const [width, height] of [[320, 745], [745, 320], [390, 844]]) {
     await page.setViewportSize({ width, height });
@@ -109,7 +116,21 @@ test('the 3:2 guest map keeps the venue centered in portrait and landscape', asy
   }
   await expect(map.locator('.venue-map-pin--venue')).toHaveText('예식장');
   await expect(map.locator('[data-marker-title="정자역"]')).toHaveAttribute('data-position', '37.3677228,127.108455');
-  await expect(map).toHaveAttribute('data-zoom-control', 'true');
+  await map.scrollIntoViewIfNeeded();
+  const bounds = (await map.boundingBox())!;
+  const x = Math.round(bounds.x + bounds.width / 2), y = Math.round(bounds.y + bounds.height * .7);
+  const start = await page.evaluate(() => scrollY);
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const offset of [20, 40, 60]) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - offset }] });
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally { await touch.detach(); }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 5);
+  await expect(map).toHaveAttribute('data-center', pin);
+  await expect(map).toHaveAttribute('data-zoom', '17');
   await expect(location.getByRole('button', { name: /예식장 자세히|주변 교통 보기/ })).toHaveCount(0);
   await expect(location.getByRole('group', { name: '지도 범위' })).toHaveCount(0);
   await expect(location.locator('iframe')).toHaveCount(0);
@@ -138,6 +159,7 @@ test('a hidden mobile editor preview can open and reopen a 3:2 map centered on i
   expect(Math.abs(size.height - size.width * 2 / 3)).toBeLessThan(1.5);
   await expect(map).toHaveAttribute('data-size', `${size.width},${size.height}`);
   await expect(map).toHaveAttribute('data-center', center);
+  expect(JSON.parse((await map.getAttribute('data-options'))!)).toMatchObject(fixedGuestOptions);
 });
 
 test('the venue selection map in the admin editor stays square and shows the selected pin', async ({ page }) => {
@@ -153,6 +175,13 @@ test('the venue selection map in the admin editor stays square and shows the sel
   expect(Math.abs(box.width - box.height)).toBeLessThan(1);
   const pin = canvas.locator('[data-marker-title="HD현대글로벌R&D센터"]');
   await expect(canvas).toHaveAttribute('data-center', (await pin.getAttribute('data-position'))!);
+  const options = JSON.parse((await canvas.getAttribute('data-options'))!);
+  expect(options.zoomControl).toBe(true);
+  expect(options.draggable).not.toBe(false);
+  expect(options.pinchZoom).not.toBe(false);
+  expect(options.disableDoubleClickZoom).not.toBe(true);
+  expect(options.disableDoubleTapZoom).not.toBe(true);
+  expect(options.disableTwoFingerTapZoom).not.toBe(true);
   await expect(picker.getByRole('link', { name: '정자역 정보' })).toHaveAttribute('href', jeongjaStation.url);
 });
 

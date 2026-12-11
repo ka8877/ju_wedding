@@ -204,11 +204,39 @@ test('the deployed site respects guest access and serves the published invitatio
       })), { timeout: 15_000, message: 'At least one real Naver tile must load; an empty ready container is insufficient.' }).toBe(true);
       await expect(location.locator('.invite-venue-name')).toHaveText(settings.venue.name);
       await expect(map.locator('.venue-map-pin--venue')).toBeVisible();
-      const frameBox = (await map.getByRole('region').boundingBox())!;
-      const pinDot = (await map.locator('.venue-map-pin--venue .venue-map-pin-dot').boundingBox())!;
+      const canvas = map.getByRole('region');
+      const markerTip = map.locator('.venue-map-pin--venue .venue-map-pin-dot');
+      await canvas.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const frameBox = (await canvas.boundingBox())!;
       expect(Math.abs(frameBox.height - frameBox.width * 2 / 3)).toBeLessThan(2);
-      expect(Math.abs(pinDot.x + pinDot.width / 2 - (frameBox.x + frameBox.width / 2))).toBeLessThan(8);
-      expect(Math.abs(pinDot.y + pinDot.height - (frameBox.y + frameBox.height / 2))).toBeLessThan(8);
+      const checkCenter = async () => {
+        const offset = await markerTip.evaluate(tip => {
+          const frame = tip.closest('[role="region"]')!.getBoundingClientRect();
+          const dot = tip.getBoundingClientRect();
+          return {
+            x: dot.x + dot.width / 2 - (frame.x + frame.width / 2),
+            y: dot.bottom - (frame.y + frame.height / 2),
+          };
+        });
+        expect(Math.abs(offset.x)).toBeLessThan(8);
+        expect(Math.abs(offset.y)).toBeLessThan(8);
+      };
+      await checkCenter();
+      const touch = await page.context().newCDPSession(page);
+      try {
+        const x = Math.round(frameBox.x + frameBox.width / 3);
+        const y = Math.round(frameBox.y + frameBox.height * .75);
+        const initialScroll = await page.evaluate(() => window.scrollY);
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (const distance of [15, 30, 45, 60, 75, 90, 105]) {
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - distance }] });
+        }
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(initialScroll + 32);
+        await checkCenter();
+      } finally {
+        await touch.detach();
+      }
       const station = getVenueStation(settings.venue);
       await expect(map.locator('.venue-map-station')).toHaveCount(0);
       const directions = location.locator('.invite-directions');
