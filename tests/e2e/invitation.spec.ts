@@ -11,7 +11,8 @@ test('mobile invitation shows the confirmed couple information and has no horizo
   await expect(page.getByText('HD현대글로벌R&D센터 아산홀').first()).toBeVisible();
   await expect(page.getByRole('img', { name: /웨딩 일러스트/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('link', { name: '우리 청첩장 관리' }).click();
+  await expect(page.locator('main.invitation a[href="#/admin"]')).toHaveCount(0);
+  await page.goto('/#/admin');
   await expect(page.getByRole('heading', { name: /우리의 초대장을/ })).toBeVisible();
   await expect(page.getByText('이 기기에만 저장되는 미리보기입니다.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '미리보기에 적용' }).click();
@@ -112,10 +113,14 @@ test('drafts, photo upload, place selection, publication and account copy work e
   await expect(page.getByRole('dialog', { name: '웨딩 사진 크게 보기' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: '웨딩 사진 크게 보기' })).not.toBeVisible();
-  await page.getByText('신부측 계좌번호').click();
+  const brideAccounts = page.locator('.invite-account-group').filter({ has: page.locator('summary', { hasText: '신부측' }) });
+  await expect(brideAccounts.locator('summary')).toHaveAccessibleName('신부측');
+  await brideAccounts.locator('summary').click();
   await page.getByRole('button', { name: '권주영 계좌번호 복사' }).click();
   await expect(page.locator('.invite-toast')).toContainText('계좌번호를 복사했어요');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('123-456');
+  await brideAccounts.locator('summary').click();
+  await expect(brideAccounts.getByRole('button', { name: '권주영 계좌번호 복사' })).toBeHidden();
   // A new unsaved / saved-only draft must not replace the locally published invitation.
   await page.goto('/#/admin');
   await page.getByLabel('신부 이름', { exact: true }).fill('다른이름');

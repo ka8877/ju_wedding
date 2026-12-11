@@ -9,14 +9,14 @@
 .invitation[data-letter-spacing] :is(.invite-letter-copy, .invite-blessing-copy, .invite-closing > .invite-preserve, .invite-directions p, .guest-intro, .guest-footnote, .guest-status, .invite-subtitle) { letter-spacing: var(--invite-reading-spacing); }
 .invitation[data-body-alignment='left'] :is(.invite-letter-copy, .invite-blessing-copy, .invite-closing > .invite-preserve, .guest-intro) { text-align: left; }
 .invitation[data-body-alignment='center'] :is(.invite-letter-copy, .invite-blessing-copy, .invite-closing > .invite-preserve, .guest-intro) { text-align: center; }
-.invitation[data-section-spacing='compact'] .invite-section { padding-top: 44px; padding-bottom: 44px; }
-.invitation[data-section-spacing='relaxed'] .invite-section { padding-top: 96px; padding-bottom: 96px; }
-.invitation[data-section-spacing='compact'] .invite-closing { padding-top: 44px; }
-.invitation[data-section-spacing='relaxed'] .invite-closing { padding-top: 96px; }
+.invitation[data-section-spacing='compact'] .invite-section { padding-block: 52px; }
+.invitation[data-section-spacing='relaxed'] .invite-section { padding-block: 104px; }
+.invitation[data-section-spacing='compact'] .invite-closing { padding-top: 52px; }
+.invitation[data-section-spacing='relaxed'] .invite-closing { padding-top: 104px; }
 [data-button-shape='square'] { --invite-button-radius: 0px; }
 [data-button-shape='soft'] { --invite-button-radius: 6px; }
 [data-button-shape='pill'] { --invite-button-radius: 999px; }
-[data-button-shape] :is(.invite-outline-button, .invite-map-actions > a, .guest-action, .guest-side-options button, .wedding-share-button, .invite-account > button) { border-radius: var(--invite-button-radius); }
+[data-button-shape] :is(.invite-outline-button, .invite-map-actions > :is(a,button), .guest-action, .guest-side-options button, .wedding-share-button, .invite-account > button) { border-radius: var(--invite-button-radius); }
 .invitation[data-gallery-gap='narrow'] .invite-gallery { gap: 2px; }
 .invitation[data-gallery-gap='normal'] .invite-gallery { gap: 6px; }
 .invitation[data-gallery-gap='wide'] .invite-gallery { gap: 14px; }

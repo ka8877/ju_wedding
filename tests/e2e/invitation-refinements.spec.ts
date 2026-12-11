@@ -49,8 +49,8 @@ test('one palette background runs behind every invitation section and the page f
     await expect(invitation).toHaveCSS('background-image', variant.background === 'plain' ? 'none' : /gradient/);
     await expect(invitation.locator('[data-section]')).toHaveCount(8);
     await expect(invitation.locator('[data-section="verse"], [data-section="shuttle"]')).toHaveCount(0);
-    await expect(invitation.getByRole('link', { name: '우리 청첩장 관리' })).toHaveCount(1);
-    const surfaces = invitation.locator('.app-preview-note, .invite-sheet, .invite-hero, .invite-section-wrapper, [data-section], .invite-closing, .app-management');
+    await expect(page.getByRole('link', { name: '우리 청첩장 관리' })).toHaveCount(0);
+    const surfaces = invitation.locator('.app-preview-note, .invite-sheet, .invite-hero, .invite-section-wrapper, [data-section], .invite-closing');
     const painted = await surfaces.evaluateAll(elements => elements.filter(element => {
       const { backgroundColor, backgroundImage } = getComputedStyle(element);
       return backgroundColor !== 'rgba(0, 0, 0, 0)' || backgroundImage !== 'none';

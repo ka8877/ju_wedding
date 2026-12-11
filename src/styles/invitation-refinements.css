@@ -1,6 +1,6 @@
 /* Measured within the invitation sheet, including the narrow editor preview. */
 .invitation .invite-section {
-  padding-block: clamp(46px, 13cqw, 65px);
+  padding-block: clamp(54px, calc(13cqw + 8px), 73px);
   text-align: center;
 }
 .invite-section-label {
@@ -83,17 +83,19 @@
 .invitation .invite-venue-name { margin-top: 26px !important; font-size: calc(19px * var(--invite-copy-scale)); line-height: 1.6; }
 .invitation .invite-venue-hall { font-size: calc(16px * var(--invite-copy-scale)); color: var(--invite-ink); }
 .invitation .invite-address { font-size: calc(14px * var(--invite-copy-scale)); margin-bottom: 22px; }
-.invitation .invite-venue-map { width: calc(100% + var(--location-inset) * 2); margin-inline: calc(-1 * var(--location-inset)); }
+.invitation .invite-venue-map { --venue-map-aspect: 3 / 2; width: calc(100% + var(--location-inset) * 2); margin-inline: calc(-1 * var(--location-inset)); }
 .invite-venue-map .venue-map-frame { border: 0; border-radius: 0; }
-.invite-venue-map .venue-map-station,
 .invite-venue-map .venue-map-status:not([role='status']) { margin-inline: var(--location-inset); }
-.invitation .invite-directions h4 { font-size: calc(14px * var(--invite-copy-scale)); }
+.invitation .invite-directions h4 { margin-bottom: 8px; font-size: calc(15px * var(--invite-copy-scale)); font-weight: 700; }
 .invitation .invite-directions p { font-size: calc(14px * var(--invite-copy-scale)); }
-.invite-shuttle-direction p + div { margin-top: 12px; }
+.invite-directions .venue-map-station, .invite-directions .venue-map-station-transfer { margin: 0; padding: 0; border: 0; }
+.invite-directions p + .venue-map-station { margin-top: 8px; }
+.invite-directions .venue-map-station-transfer { font-size: calc(14px * var(--invite-copy-scale)); line-height: 1.8; }
+.invitation .invite-shuttle-direction div + p { margin-top: 12px; }
 .invite-shuttle-direction button:disabled { opacity: .6; }
 .invitation .invite-account-group summary { font-size: calc(14px * var(--invite-copy-scale)); }
 .invitation .invite-account strong { font-size: calc(14px * var(--invite-copy-scale)); }
-.invitation .invite-closing { padding-block: 58px 32px; }
+.invitation .invite-closing { padding-block: 66px 32px; }
 .invitation .invite-closing-script { font-size: calc(21px * var(--invite-copy-scale)); font-style: normal; color: var(--invite-accent); }
 .invitation .invite-closing-names { margin-top: 20px; font-size: calc(14px * var(--invite-copy-scale)); letter-spacing: .1em; }
 

@@ -174,14 +174,14 @@ test('all navigation labels fit on one row with large text on a small phone', as
     const data = fixture();
     data.design.font = font.id; data.design.fontSize = 'large';
     await storeFixture(page, data);
-    const links = page.getByRole('navigation', { name: '예식장 길찾기' }).getByRole('link');
-    await expect(links).toHaveCount(3);
-    await links.first().scrollIntoViewIfNeeded();
+    const actions = page.getByRole('navigation', { name: '예식장 길찾기' }).locator('.invite-map-actions > :is(a,button)');
+    await expect(actions).toHaveCount(3);
+    await actions.first().scrollIntoViewIfNeeded();
     await page.evaluate(async () => { await document.fonts.ready; });
-    expect(await links.evaluateAll(anchors => {
-      const firstTop = anchors[0].getBoundingClientRect().top;
-      return anchors.every(a => {
-        const bounds = a.getBoundingClientRect(), label = a.querySelector('.invite-map-label')!.getBoundingClientRect();
+    expect(await actions.evaluateAll(items => {
+      const firstTop = items[0].getBoundingClientRect().top;
+      return items.every(item => {
+        const bounds = item.getBoundingClientRect(), label = item.querySelector('.invite-map-label')!.getBoundingClientRect();
         return bounds.top === firstTop && label.left >= bounds.left && label.right <= bounds.right;
       });
     }), font.name).toBe(true);
@@ -223,6 +223,14 @@ test('spacing and shape choices survive save and publication without replacing p
   await page.getByRole('button', { name: '디자인', exact: true }).click();
   await page.locator('summary[aria-label="직접 세부 꾸미기"]').click();
   const preview = page.locator('.editor-preview .invitation');
+  for (const [id, padding] of [['compact', '52px'], ['normal', '54px'], ['relaxed', '104px']] as const) {
+    const spacing = sectionSpacings.find(choice => choice.id === id)!;
+    await page.getByRole('button', { name: `구역 사이 여백 ${spacing.name}`, exact: true }).click();
+    const section = preview.locator('[data-section="accounts"]');
+    await expect(section).toHaveCSS('padding-top', padding);
+    await expect(section).toHaveCSS('padding-bottom', padding);
+  }
+  await page.getByRole('button', { name: `구역 사이 여백 ${sectionSpacings.find(choice => choice.id === 'normal')!.name}`, exact: true }).click();
   const baseline = await preview.evaluate(element => ({
     copyLine: Number.parseFloat(getComputedStyle(element.querySelector('.invite-letter-copy')!).lineHeight),
     galleryGap: Number.parseFloat(getComputedStyle(element.querySelector('.invite-gallery')!).gap),
