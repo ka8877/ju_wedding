@@ -30,6 +30,13 @@ function redact(value: string) {
   return value.replace(/([?&](?:auth|token|clientId|ncpKeyId|key)=)[^&\s"']+/gi, '$1[redacted]');
 }
 
+test('the direct admin URL opens the login page for a signed-out visitor', async ({ page }) => {
+  await page.goto('/#/admin');
+  await expect(page.getByLabel('이메일', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('비밀번호', { exact: true })).toBeVisible();
+  await expect(page.locator('.admin-app')).toHaveCount(0);
+});
+
 test('the deployed site respects guest access and serves the published invitation when open', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const visibility = await page.request.post(`${publicSupabaseConfig.url}/rest/v1/rpc/get_published_wedding`, {
@@ -47,11 +54,8 @@ test('the deployed site respects guest access and serves the published invitatio
     await page.goto('/');
     await expect(page.getByRole('heading', { name: '서비스 준비 중', exact: true })).toBeVisible();
     await expect(page.locator('.invitation, .invite-opening, .venue-map, .admin-app')).toHaveCount(0);
+    await expect(page.locator('a[href$="#/admin"]')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('guest-preparation.png') });
-    await page.goto('/#/admin');
-    await expect(page.getByLabel('이메일', { exact: true })).toBeVisible();
-    await expect(page.getByLabel('비밀번호', { exact: true })).toBeVisible();
-    await expect(page.locator('.admin-app')).toHaveCount(0);
     return;
   }
   const openingEnabled = settings.opening ?? true;
@@ -131,6 +135,7 @@ test('the deployed site respects guest access and serves the published invitatio
       console.log(`Production entrance proof (${visit}):`, JSON.stringify(proof));
     }
     const invitation = page.locator('.invitation');
+    await expect(page.locator('a[href$="#/admin"]')).toHaveCount(0);
     await expect(invitation.locator('.invite-closing-names')).toContainText(settings.groom);
     await expect(invitation.locator('.invite-closing-names')).toContainText(settings.bride);
     const fontFamilies: Record<string, string> = {
@@ -181,6 +186,11 @@ test('the deployed site respects guest access and serves the published invitatio
     await expect(map).toHaveCount(showMap ? 1 : 0);
     if (showMap) {
       await location.scrollIntoViewIfNeeded();
+      const nav = location.getByRole('navigation', { name: '예식장 길찾기' });
+      await expect(nav.locator('.invite-map-actions > :is(a,button)')).toHaveText(['네이버지도', '티맵지도', '카카오내비']);
+      const kakaoNavi = nav.getByRole('button', { name: '카카오내비', exact: true });
+      await expect(kakaoNavi).toHaveAttribute('data-kakaonavi-ready', /^(true|false)$/);
+      console.log('Production KakaoNavi configuration available:', await kakaoNavi.getAttribute('data-kakaonavi-ready') === 'true');
       await expect(map).toHaveAttribute('data-map-provider', 'naver');
       await expect(map).toHaveAttribute('data-map-state', 'ready', { timeout: 25_000 });
       await expect(map.getByRole('region')).toBeVisible();
@@ -192,12 +202,19 @@ test('the deployed site respects guest access and serves the published invitatio
       await expect(map.locator('.venue-map-pin--venue')).toBeVisible();
       const frameBox = (await map.getByRole('region').boundingBox())!;
       const pinDot = (await map.locator('.venue-map-pin--venue .venue-map-pin-dot').boundingBox())!;
-      expect(Math.abs(frameBox.width - frameBox.height)).toBeLessThan(2);
+      expect(Math.abs(frameBox.height - frameBox.width * 2 / 3)).toBeLessThan(2);
       expect(Math.abs(pinDot.x + pinDot.width / 2 - (frameBox.x + frameBox.width / 2))).toBeLessThan(8);
       expect(Math.abs(pinDot.y + pinDot.height - (frameBox.y + frameBox.height / 2))).toBeLessThan(8);
       const station = getVenueStation(settings.venue);
-      if (station) await expect(map.getByRole('link', { name: `${station.name} 정보` })).toBeVisible();
-      else await expect(map.locator('.venue-map-station')).toHaveCount(0);
+      await expect(map.locator('.venue-map-station')).toHaveCount(0);
+      const directions = location.locator('.invite-directions');
+      if (station) {
+        const stationLink = directions.getByRole('link', { name: `${station.name} 정보`, exact: true });
+        await expect(stationLink).toBeVisible();
+        await expect(stationLink).toHaveAttribute('href', station.url);
+      } else {
+        await expect(directions.locator('.venue-map-station')).toHaveCount(0);
+      }
       if (handwritten) {
         const action = page.getByRole('link', { name: '네이버지도', exact: true });
         const label = action.locator('.invite-map-label');

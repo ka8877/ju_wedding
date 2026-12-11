@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Heart, MapPin, MessageCircle, Phone, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Copy, Heart, MapPin, MessageCircle, Phone, X } from 'lucide-react';
 import type { SectionId, WeddingData } from '../lib/types';
 import { getDesign, getPalette, sectionIds } from '../lib/design';
 import { copyText } from '../lib/utils';
@@ -12,7 +12,8 @@ import { publicInvitationUrl } from '../lib/sharing';
 import MusicPlayer from './MusicPlayer';
 import GuestRsvp from './GuestRsvp';
 import GuestSnap from './GuestSnap';
-import VenueMap from './VenueMap';
+import VenueMap, { VenueStationInfo, VenueStationTransfer } from './VenueMap';
+import { getVenueStation } from '../lib/venue-map';
 import InvitationOpening from './InvitationOpening';
 import { InvitationFontProvider } from './InvitationFont';
 import '../styles/cover-style.css';
@@ -146,10 +147,19 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const personRows = [data.groom, data.bride];
   const shuttle = features.shuttle;
   const showShuttle = shuttle.enabled && Boolean(shuttle.gyeongju.trim());
+  const { subway, bus, car, transport, parking } = data.venue;
+  const station = getVenueStation(data.venue);
+  // Some older invitations copied the same directions into the newer individual fields.
+  const mainNotes = new Set([subway.trim(), bus.trim(), parking.trim()]);
+  const carNote = mainNotes.has(car.trim()) ? '' : car.trim();
+  const extraTransit = mainNotes.has(transport.trim()) || transport.trim() === carNote ? '' : transport.trim();
   const directions = hasVenue ? [
-    ['지하철', data.venue.subway], ['버스', data.venue.bus], ['자가용', data.venue.car],
-    ['대중교통 안내', data.venue.transport], ['주차 안내', data.venue.parking],
-  ].filter(([, note]) => note.trim()) : [];
+    { label: '지하철 이용 시', note: subway, details: station && <VenueStationInfo station={station} /> },
+    { label: '버스 이용 시', note: bus, details: station && !bus.trim() && !transport.trim() && <VenueStationTransfer station={station} /> },
+    { label: '대중교통 안내', note: extraTransit },
+    { label: '자가용 이용 시', note: carNote },
+    { label: '주차안내', note: parking },
+  ].filter(row => row.note.trim() || row.details) : [];
 
   const available: Record<SectionId, boolean> = { invitation: true, calendar: Boolean(date), gallery: preview || data.photos.length > 0, rsvp: features.rsvp.enabled, snap: features.snap.enabled, location: true, accounts: data.accounts.length > 0, blessing: Boolean(design.showBlessing && design.blessing) };
   const visibleSections = [...new Set([...design.sectionOrder, ...sectionIds])].filter(id => !design.hiddenSections.includes(id) && available[id]);
@@ -257,21 +267,38 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
           </div>}
           {!data.venue.address && <p className="invite-pending-info">정확한 주소는 추후 안내드릴게요.</p>}
           <VenueMap venue={data.venue} className="invite-venue-map" />
-          <VenueDirections venue={data.venue} />
+          <VenueDirections venue={data.venue} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} />
         </> : <div className="invite-venue-pending"><MapPin size={25} strokeWidth={1} /><p>소중한 분들을 모실 공간을<br />정성껏 준비하고 있어요.</p><span>장소가 정해지면 이곳에서 안내드릴게요.</span></div>}
         {(directions.length > 0 || showShuttle || showShuttleSignup) && <div className="invite-directions">
-          {directions.map(([label, note]) => <div key={label}><h4>{label}</h4><p className="invite-preserve">{note}</p></div>)}
+          {directions.map(({ label, note, details }) => <div key={label}>
+            <h4>{label}</h4>
+            {Boolean(note.trim()) && <p className="invite-preserve">{note}</p>}
+            {details}
+          </div>)}
           {(showShuttle || showShuttleSignup) && <div className="invite-shuttle-direction">
-            {showShuttle && <><h4>{shuttle.title.trim() || '경주 대절버스'}</h4><p className="invite-preserve">{shuttle.gyeongju}</p></>}
+            <h4>{shuttle.title.trim() || '대절버스 이용 안내'}</h4>
             {showShuttleSignup && <div ref={setShuttleButtonHost} />}
+            {showShuttle && <p className="invite-preserve">{shuttle.gyeongju}</p>}
           </div>}
         </div>}
       </section>),
-    accounts: (data.accounts.length > 0 && <section data-section="accounts" className="invite-section invite-accounts invite-reveal invite-content-section"><h2>{design.sectionTitles.accounts}</h2><p className="invite-subtitle">보내주시는 따뜻한 마음, 소중히 간직하겠습니다.</p>{(['groom', 'bride'] as const).map(side => {
+    accounts: (data.accounts.length > 0 && <section data-section="accounts" className="invite-section invite-accounts invite-reveal invite-content-section">
+      <h2>{design.sectionTitles.accounts}</h2>
+      <p className="invite-subtitle">참석이 어려우신 분들을 위해 계좌번호를 기재하였습니다. 너그러운 마음으로 양해 부탁드립니다.</p>
+      {(['groom', 'bride'] as const).map(side => {
         const accounts = data.accounts.filter(account => account.side === side);
         if (!accounts.length) return null;
-        return <details className="invite-account-group" key={side}><summary>{side === 'groom' ? '신랑' : '신부'}측 계좌번호<span aria-hidden="true">+</span></summary><div>{accounts.map(account => <div className="invite-account" key={account.id}><div><strong>{account.bank} <span>{account.number}</span></strong><span>{account.holder}</span></div><button onClick={() => copy(account.number, '계좌번호를 복사했어요')} aria-label={`${account.holder} 계좌번호 복사`}><Copy size={13} />복사</button></div>)}</div></details>;
-      })}</section>),
+        return <details className="invite-account-group" key={side}>
+          <summary><span>{side === 'groom' ? '신랑측' : '신부측'}</span><span aria-hidden="true">+</span></summary>
+          <div>{accounts.map(account => (
+            <div className="invite-account" key={account.id}>
+              <div><strong>{account.bank} <span>{account.number}</span></strong><span>{account.holder}</span></div>
+              <button type="button" onClick={() => copy(account.number, '계좌번호를 복사했어요')} aria-label={`${account.holder} 계좌번호 복사`}><Copy size={13} aria-hidden="true" />복사</button>
+            </div>
+          ))}</div>
+        </details>;
+      })}
+    </section>),
     blessing: (<section data-section="blessing" className="invite-section invite-blessing invite-reveal invite-content-section">{cross}<h2>{design.blessingTitle}</h2><p className="invite-preserve invite-blessing-copy">{design.blessing}</p></section>),
   };
   return (
@@ -289,7 +316,6 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
         {visibleSections.map(id => <div key={id} className="invite-section-wrapper">{sections[id]}</div>)}
         <footer className="invite-closing invite-reveal">{decoration}<p className="invite-preserve">{data.closing}</p>{design.closingTitle && <span className="invite-closing-script invite-preserve">{design.closingTitle}</span>}<div className="invite-closing-names">{data.groom.name}<Heart size={10} strokeWidth={1.2} />{data.bride.name}</div>{!preview && <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} thumbnailUrl={getShareThumbnailUrl(publicInvitationUrl, features.sharing.thumbnailUrl, data.coverPhoto, design.coverStyle)} />}</footer>
       </div>
-      {!preview && <div className="app-management"><a href="#/admin">우리 청첩장 관리 <ArrowUpRight size={12} /></a></div>}
 
       {copied && <div className="invite-toast" role="status"><Check size={15} />{copied}</div>}
       {lightbox !== null && data.photos[lightbox] && <GalleryLightbox photos={data.photos} index={lightbox} onChange={setLightbox} onClose={() => setLightbox(null)} />}

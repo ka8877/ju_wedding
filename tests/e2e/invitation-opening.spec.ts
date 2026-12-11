@@ -132,7 +132,8 @@ test('legacy completion flags cannot skip a root visit or a return from the edit
   await expect.poll(() => film.evaluate(element => (element as HTMLVideoElement).currentTime), { timeout: 8000 }).toBeGreaterThan(.8);
   await entrance.getByRole('button', { name: '건너뛰기', exact: true }).click();
   await expect(entrance).toHaveCount(0);
-  await page.getByRole('link', { name: '우리 청첩장 관리' }).click();
+  await expect(page.getByRole('link', { name: '우리 청첩장 관리' })).toHaveCount(0);
+  await page.goto('/#/admin');
   await expect(page.locator('.admin-app')).toBeVisible();
   await expect(entrance).toHaveCount(0);
   await page.getByRole('link', { name: '공개 청첩장 보기', exact: true }).click();

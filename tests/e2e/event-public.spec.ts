@@ -29,6 +29,8 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   data.photos = [{ id: 'wedding-moment', alt: '함께한 날', url: image }];
   data.venue.lat = null; data.venue.lng = null;
   data.venue.subway = '지하철 안내 테스트'; data.venue.bus = '버스 안내 테스트'; data.venue.car = '자가용 안내 테스트';
+  data.venue.parking = '지하 주차장 2시간 무료';
+  data.venue.transport = data.venue.bus;
   data.guestFeatures.shuttle.gyeongju = '경주 탑승 안내 테스트';
   data.accounts = [
     { id: 'groom-account', side: 'groom', bank: '테스트은행', number: '111-222', holder: '조현범' },
@@ -44,15 +46,35 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   await expect(page.locator('.invite-family-row').nth(1)).toContainText('의 차녀');
   await expect(page.locator('.invite-family-row').nth(1).locator('strong')).toHaveText('주영');
   expect(await page.locator('.invite-hero, .invite-content-section').evaluateAll(elements => elements.map(element => element.getAttribute('data-section') || 'cover'))).toEqual(['cover', 'invitation', 'gallery', 'calendar', 'rsvp', 'snap', 'location', 'accounts']);
-  for (const title of ['지하철', '버스', '자가용']) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: '카카오맵', exact: true })).toHaveAttribute('href', 'kakaomap://route?ep=37.3768838,127.1043929&by=CAR');
+  const directions = page.locator('#location .invite-directions');
+  await expect(directions.getByRole('heading')).toHaveText(['지하철 이용 시', '버스 이용 시', '자가용 이용 시', '주차안내', data.guestFeatures.shuttle.title]);
+  await expect(directions.getByText(data.venue.bus, { exact: true })).toHaveCount(1);
+  await expect(directions.getByText(data.venue.parking, { exact: true })).toBeVisible();
+  const rows = directions.locator(':scope > div');
+  expect(await rows.evaluateAll(items => items.every((item, index) =>
+    Number(getComputedStyle(item.querySelector('h4')!).fontWeight) >= 600 &&
+    (index === 0 || parseFloat(getComputedStyle(item).borderTopWidth) >= 1)
+  ))).toBe(true);
+  await expect(page.getByRole('button', { name: '카카오내비', exact: true })).toBeVisible();
   const shuttle = page.locator('#location .invite-directions .invite-shuttle-direction');
   await expect(shuttle).toBeVisible();
   await expect(shuttle.locator('p')).toHaveText('경주 탑승 안내 테스트');
+  await expect(shuttle.locator('h4, button, p')).toHaveText([data.guestFeatures.shuttle.title, '경주 대절버스 신청', '경주 탑승 안내 테스트']);
   await expect(page.locator('.invite-gallery-item')).toHaveCount(1);
   await expect(page.locator('[data-section="shuttle"]')).toHaveCount(0);
   await expect(page.locator('#location')).not.toContainText('대전 출발');
-  await expect(page.locator('.invite-account-group')).toHaveCount(2);
+  const accounts = page.locator('[data-section="accounts"]');
+  await expect(accounts.locator('.invite-subtitle')).toHaveText('참석이 어려우신 분들을 위해 계좌번호를 기재하였습니다. 너그러운 마음으로 양해 부탁드립니다.');
+  const summaries = accounts.locator('summary');
+  await expect(summaries.locator('span:first-child')).toHaveText(['신랑측', '신부측']);
+  expect(await summaries.evaluateAll(items => items.every(item => {
+    const bounds = item.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(item.querySelector('span')!);
+    const label = text.getBoundingClientRect();
+    const indicator = item.querySelector('[aria-hidden="true"]')!.getBoundingClientRect();
+    return Math.abs((label.left + label.right - bounds.left - bounds.right) / 2) < 1.5 && indicator.left > label.right;
+  }))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -65,7 +87,8 @@ test('empty gallery and shuttle details do not add unfinished sections to the gu
   await expect(page.locator('[data-section="shuttle"]')).toHaveCount(0);
   await expect(page.locator('.invite-gallery-empty')).toHaveCount(0);
   const location = page.locator('[data-section="location"]');
-  await expect(location.locator('.invite-shuttle-direction h4, .invite-shuttle-direction p')).toHaveCount(0);
+  await expect(location.locator('.invite-shuttle-direction h4')).toHaveText('대절버스 이용 안내');
+  await expect(location.locator('.invite-shuttle-direction p')).toHaveCount(0);
   await expect(location.getByRole('button', { name: '경주 대절버스 신청', exact: true })).toBeVisible();
   await expect(location).not.toContainText('이전 청첩장에 남은 대전 안내');
 });

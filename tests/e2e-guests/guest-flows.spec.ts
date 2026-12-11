@@ -70,6 +70,30 @@ function shuttleRegistration(page: Page) {
   return page.locator('#location').getByRole('button', { name: '경주 대절버스 신청', exact: true });
 }
 
+test('KakaoNavi receives the published venue name and exact WGS84 coordinates from the mobile button', async ({ page }) => {
+  const wedding = data();
+  wedding.guestFeatures.opening.enabled = false;
+  wedding.guestFeatures.sharing.kakaoJavascriptKey = 'a'.repeat(32);
+  Object.assign(wedding.venue, { name: '우리 예식장', address: '서울 용산구 테스트로 3', lat: 37.5312, lng: 126.9835 });
+  await mockServer(page, { wedding });
+  await page.route('https://t1.kakaocdn.net/kakao_js_sdk/**', route => route.fulfill({
+    contentType: 'application/javascript',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    body: `let initialized = false; window.Kakao = {
+      init() { initialized = true; }, isInitialized() { return initialized; },
+      Navi: { start(destination) { if (initialized) window.testNaviDestination = destination; } }
+    };`,
+  }));
+  await page.goto('/#location');
+  const nav = page.getByRole('navigation', { name: '예식장 길찾기' });
+  const kakao = nav.getByRole('button', { name: '카카오내비', exact: true });
+  await expect(kakao).toHaveAttribute('data-kakaonavi-ready', 'true');
+  await kakao.click();
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'testNaviDestination'))).toEqual({
+    name: wedding.venue.name, x: wedding.venue.lng, y: wedding.venue.lat, coordType: 'wgs84',
+  });
+});
+
 async function fillRsvp(page: Page) {
   const dialog = await openRsvp(page);
   await dialog.getByRole('button', { name: '신랑측', exact: true }).click();
@@ -243,7 +267,8 @@ test('guests register for the Gyeongju shuttle directly from directions before a
   await page.goto('/#location');
   const register = shuttleRegistration(page);
   const location = page.locator('#location');
-  await expect(location).not.toContainText(wedding.guestFeatures.shuttle.title);
+  await expect(location.getByRole('heading', { name: wedding.guestFeatures.shuttle.title, exact: true })).toBeVisible();
+  await expect(location.locator('.invite-shuttle-direction p')).toHaveCount(0);
   await expect(register).toBeEnabled();
   await register.click();
   const dialog = page.getByRole('dialog', { name: '경주 대절버스 신청', exact: true });

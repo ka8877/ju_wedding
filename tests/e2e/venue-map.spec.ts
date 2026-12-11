@@ -55,10 +55,12 @@ test('an unconfigured invitation offers Naver without substituting an inline pro
   await expect(map.getByRole('region')).toHaveCount(0);
   await expect(map.getByRole('note')).toContainText('네이버 지도에서 예식장 위치를 확인해 주세요.');
   await expect(map.getByRole('link', { name: '네이버 지도에서 보기', exact: true })).toHaveAttribute('href', 'https://m.place.naver.com/place/1156613092/location');
-  await expect(map.locator('.venue-map-station')).toContainText('정자역');
-  await expect(map.locator('.venue-map-station a')).toHaveAttribute('href', jeongjaStation.url);
-  await expect(map.locator('.venue-map-station-transfer')).toContainText('정자역 2번 출구에서 마을버스 2번 탑승');
-  await expect(map.locator('.venue-map-station-transfer')).toContainText('현대중공업R&D센터 방면 · 종점 하차');
+  const directions = location.locator('.invite-directions');
+  await expect(directions.getByRole('link', { name: '정자역 정보' })).toHaveAttribute('href', jeongjaStation.url);
+  await expect(directions).toContainText('정자역 2번 출구');
+  await expect(directions).toContainText('마을버스 2번');
+  await expect(directions).toContainText('종점 하차');
+  await expect(map.getByRole('link', { name: '정자역 정보' })).toHaveCount(0);
   await expect(location.getByRole('button', { name: '주소 복사', exact: true })).toHaveText('주소 복사');
   expect((await map.boundingBox())!.height).toBeLessThan(260);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -72,10 +74,11 @@ test('a customized address links to its own Naver search without unrelated stati
   const naverUrl = await map.getByRole('link', { name: '네이버 지도에서 보기', exact: true }).getAttribute('href');
   expect(decodeURIComponent(naverUrl!)).toContain(data.venue.address);
   expect(naverUrl).not.toContain('1156613092');
-  await expect(map.locator('iframe, .venue-map-station, .venue-map-context')).toHaveCount(0);
+  await expect(map.locator('iframe, .venue-map-context')).toHaveCount(0);
+  await expect(page.locator('#location').getByRole('link', { name: '정자역 정보' })).toHaveCount(0);
 });
 
-test('one square Naver map centers the venue and keeps its marker centered after rotation', async ({ page }) => {
+test('the 3:2 guest map keeps the venue centered in portrait and landscape', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   let sdkRequests = 0;
@@ -97,10 +100,10 @@ test('one square Naver map centers the venue and keeps its marker centered after
   await expect(map).toHaveAttribute('data-center', pin);
   await expect(map).toHaveAttribute('data-zoom', '17');
   const frame = location.locator('.venue-map-frame');
-  for (const width of [320, 610, 390]) {
-    await page.setViewportSize({ width, height: 745 });
+  for (const [width, height] of [[320, 745], [745, 320], [390, 844]]) {
+    await page.setViewportSize({ width, height });
     const size = await frame.evaluate(el => ({ width: el.clientWidth, height: el.clientHeight }));
-    expect(size.height).toBe(size.width);
+    expect(Math.abs(size.height - size.width * 2 / 3)).toBeLessThan(1.5);
     await expect(map).toHaveAttribute('data-size', `${size.width},${size.height}`);
     await expect(map).toHaveAttribute('data-center', pin);
   }
@@ -114,7 +117,7 @@ test('one square Naver map centers the venue and keeps its marker centered after
   expect(errors).toEqual([]);
 });
 
-test('a hidden mobile editor preview can open and reopen a square map centered on its pin', async ({ page }) => {
+test('a hidden mobile editor preview can open and reopen a 3:2 map centered on its pin', async ({ page }) => {
   await page.route('https://oapi.map.naver.com/openapi/v3/maps.js?**', route => route.fulfill({ contentType: 'application/javascript', body: naverSdkMock }));
   const data = structuredClone(defaultWedding);
   data.venue.naverMapClientId = 'test-public-client-id';
@@ -132,9 +135,25 @@ test('a hidden mobile editor preview can open and reopen a square map centered o
   await openPreview.click();
   await expect(map).toBeVisible();
   const size = await map.evaluate(el => ({ width: el.clientWidth, height: el.clientHeight }));
-  expect(size.width).toBe(size.height);
+  expect(Math.abs(size.height - size.width * 2 / 3)).toBeLessThan(1.5);
   await expect(map).toHaveAttribute('data-size', `${size.width},${size.height}`);
   await expect(map).toHaveAttribute('data-center', center);
+});
+
+test('the venue selection map in the admin editor stays square and shows the selected pin', async ({ page }) => {
+  await page.route('https://oapi.map.naver.com/openapi/v3/maps.js?**', route => route.fulfill({ contentType: 'application/javascript', body: naverSdkMock }));
+  const data = structuredClone(defaultWedding);
+  data.venue.naverMapClientId = 'test-public-client-id';
+  await publishFixture(page, data, true);
+  await page.getByRole('button', { name: '예식 장소', exact: true }).click();
+  const picker = page.locator('.editor-venue-map');
+  await expect(picker).toHaveAttribute('data-map-state', 'ready');
+  const canvas = picker.getByRole('region');
+  const box = (await canvas.boundingBox())!;
+  expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+  const pin = canvas.locator('[data-marker-title="HD현대글로벌R&D센터"]');
+  await expect(canvas).toHaveAttribute('data-center', (await pin.getAttribute('data-position'))!);
+  await expect(picker.getByRole('link', { name: '정자역 정보' })).toHaveAttribute('href', jeongjaStation.url);
 });
 
 test('saved bus instructions supersede the suggested transfer while the station stays visible', async ({ page }) => {
@@ -143,8 +162,9 @@ test('saved bus instructions supersede the suggested transfer while the station 
   await publishFixture(page, data);
   const location = page.locator('[data-section="location"]');
   await expect(location.getByRole('link', { name: '정자역 정보', exact: true })).toBeVisible();
-  await expect(location.locator('.venue-map-station-transfer')).toHaveCount(0);
-  await expect(location.locator('.invite-directions')).toContainText(data.venue.bus);
+  const directions = location.locator('.invite-directions');
+  await expect(directions).not.toContainText('마을버스 2번');
+  await expect(directions).toContainText(data.venue.bus);
 });
 
 test('a rejected Naver key shows an honest retry without switching the configured map to Google', async ({ page }) => {
@@ -244,7 +264,7 @@ test('a map that never initializes still times out and exposes its reason only i
   expect(errors.some(message => message.includes('[VenueMap] map-initialization-timeout:'))).toBe(true);
 });
 
-test('a configured Naver map reserves its square space while loading', async ({ page }) => {
+test('a configured Naver map reserves its 3:2 frame while loading', async ({ page }) => {
   let releaseSdk!: () => void;
   const sdkGate = new Promise<void>(resolve => { releaseSdk = resolve; });
   await page.route('https://oapi.map.naver.com/openapi/v3/maps.js?**', async route => {
@@ -259,7 +279,7 @@ test('a configured Naver map reserves its square space while loading', async ({ 
   await expect(map.getByRole('status')).toContainText('네이버 지도를 불러오고 있어요.');
   await expect(map.locator('.venue-map-views')).toHaveCount(0);
   const loading = (await map.getByRole('status').boundingBox())!;
-  expect(Math.abs(loading.width - loading.height)).toBeLessThan(1);
+  expect(Math.abs(loading.height - loading.width * 2 / 3)).toBeLessThan(1);
   await expect(map.locator('iframe')).toHaveCount(0);
   releaseSdk();
   await expect(map).toHaveAttribute('data-map-state', 'ready');
@@ -270,6 +290,7 @@ test('a configured Naver map reserves its square space while loading', async ({ 
   expect(Math.abs(ready.width - loading.width)).toBeLessThan(1);
   expect(Math.abs(ready.height - loading.height)).toBeLessThan(1);
   expect(Number(await map.getByRole('region').getAttribute('data-initial-width'))).toBeGreaterThan(0);
+  await expect(map.getByRole('region')).toHaveAttribute('data-center', `${data.venue.lat},${data.venue.lng}`);
 });
 
 test('a custom address is resolved by the official Naver geocoder without editor coordinate input', async ({ page }) => {
@@ -288,7 +309,7 @@ test('a custom address is resolved by the official Naver geocoder without editor
   expect(new URL(sdkUrl).searchParams.get('submodules')).toBe('geocoder');
   expect(await page.evaluate(() => (window as Window & { weddingGeocodeQueries?: string[] }).weddingGeocodeQueries)).toEqual([data.venue.address]);
   await expect(location.locator('[data-marker-title="정자역"]')).toHaveCount(0);
-  await expect(location.locator('.venue-map-station')).toHaveCount(0);
+  await expect(location.getByRole('link', { name: '정자역 정보' })).toHaveCount(0);
   await expect(location.locator('iframe')).toHaveCount(0);
 });
 

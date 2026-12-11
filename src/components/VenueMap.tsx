@@ -7,8 +7,28 @@ import { geocodeNaverAddresses, loadNaverMaps, NaverMapError, onNaverMapAuthFail
 import type { MapInstance, MarkerInstance, NaverMaps } from '../lib/naver-maps';
 import '../styles/venue-map.css';
 
-interface VenueMapProps { venue: Venue; title?: string; className?: string; }
+interface VenueMapProps { venue: Venue; title?: string; className?: string; showStationDetails?: boolean; }
 type MapStatus = 'loading' | 'ready' | 'error';
+type Station = NonNullable<ReturnType<typeof getVenueStation>>;
+
+export function VenueStationTransfer({ station }: { station: Station }) {
+  const { from, line, stop } = station.bus;
+  return <div className="venue-map-station-transfer">
+    <span>{from}에서 {line} 탑승</span>
+    <span>{stop} 방면 · 종점 하차</span>
+  </div>;
+}
+
+export function VenueStationInfo({ station, showTransfer = false }: { station: Station; showTransfer?: boolean }) {
+  return <div className="venue-map-station">
+    <div className="venue-map-station-heading">
+      <TrainFront size={18} strokeWidth={1.5} aria-hidden="true" />
+      <div><strong>{station.name}</strong><span>{station.lines}</span></div>
+      <a aria-label={`${station.name} 정보`} href={station.url} target="_blank" rel="noreferrer">역 정보<ArrowUpRight size={13} aria-hidden="true" /></a>
+    </div>
+    {showTransfer && <VenueStationTransfer station={station} />}
+  </div>;
+}
 
 function markerLabel(name: string, kind: 'venue' | 'station') {
   const label = document.createElement('div');
@@ -20,7 +40,7 @@ function markerLabel(name: string, kind: 'venue' | 'station') {
   return label;
 }
 
-export default function VenueMap({ venue, title, className = '' }: VenueMapProps) {
+export default function VenueMap({ venue, title, className = '', showStationDetails = false }: VenueMapProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
@@ -36,7 +56,6 @@ export default function VenueMap({ venue, title, className = '' }: VenueMapProps
   const status = state.key === requestKey ? state.status : 'loading';
   const configured = Boolean(clientId);
   const naverReady = configured && status === 'ready';
-  const nearbyBus = !venue.bus.trim() && !venue.transport.trim() ? station?.bus : undefined;
 
   useEffect(() => {
     if (!clientId) return;
@@ -113,7 +132,7 @@ export default function VenueMap({ venue, title, className = '' }: VenueMapProps
         };
 
         // Mobile editor previews can mount hidden, reopen, or change size on rotation.
-        // Size the SDK from the square frame rather than from its own canvas.
+        // The SDK canvas follows the displayed frame's actual dimensions.
         let lastWidth = 0, lastHeight = 0;
         const syncViewport = () => {
           if (failed || cancelled) return;
@@ -152,16 +171,6 @@ export default function VenueMap({ venue, title, className = '' }: VenueMapProps
     {configured && <div ref={frame} className={`venue-map-frame${naverReady ? ' is-ready' : ' is-pending'}`} aria-hidden={!naverReady}>
       <div className={`venue-map-naver${naverReady ? ' is-ready' : ''}`} ref={canvas} role="region" aria-label={`${mapTitle} · 네이버 지도`} aria-hidden={!naverReady} />
     </div>}
-    {station && <div className="venue-map-station">
-      <div className="venue-map-station-heading">
-        <TrainFront size={18} strokeWidth={1.5} aria-hidden="true" />
-        <div><strong>{station.name}</strong><span>{station.lines}</span></div>
-        <a aria-label={`${station.name} 정보`} href={station.url} target="_blank" rel="noreferrer">역 정보<ArrowUpRight size={13} aria-hidden="true" /></a>
-      </div>
-      {nearbyBus && <div className="venue-map-station-transfer">
-        <span>{nearbyBus.from}에서 {nearbyBus.line} 탑승</span>
-        <span>{nearbyBus.stop} 방면 · 종점 하차</span>
-      </div>}
-    </div>}
+    {showStationDetails && station && <VenueStationInfo station={station} showTransfer={!venue.bus.trim() && !venue.transport.trim()} />}
   </div>;
 }
