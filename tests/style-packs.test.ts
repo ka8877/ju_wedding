@@ -131,7 +131,7 @@ describe('saved design compatibility and visual option validation', () => {
   });
 
   it('accepts all curated fonts and backgrounds in saved invitations', () => {
-    expect(fonts).toHaveLength(7); expect(backgrounds).toHaveLength(6);
+    expect(fonts).toHaveLength(8); expect(backgrounds).toHaveLength(6);
     for (const font of fonts) for (const background of backgrounds) {
       const data = personalInvitation(); data.design.font = font.id; data.design.background = background.id;
       expect(normalizeWedding(data)).toEqual(data);
