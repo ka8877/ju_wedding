@@ -1,8 +1,6 @@
 .venue-map { position: relative; margin-top: 18px; width: 100%; min-width: 0; text-align: left; }
 .venue-map-station a:focus-visible { outline: 2px solid var(--invite-accent, #547447); outline-offset: 2px; }
 .venue-map-frame { width: 100%; aspect-ratio: var(--venue-map-aspect, 1); contain: size; position: relative; overflow: hidden; border: 1px solid var(--invite-line, #e1e5dc); border-radius: 7px; background: #edf1e9; }
-/* Let the browser scroll across a fixed map, including SDK panes with inline touch styles. */
-.venue-map-frame--fixed, .venue-map-frame--fixed * { touch-action: pan-y pinch-zoom !important; }
 .venue-map-frame.is-pending { position: absolute; top: 0; left: 0; width: 100%; visibility: hidden; pointer-events: none; }
 .venue-map-naver { width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
 .venue-map-naver.is-ready { visibility: visible; pointer-events: auto; }
