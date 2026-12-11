@@ -3,13 +3,11 @@ interface KakaoSharePayload {
   content: { title: string; description: string; imageUrl: string; link: { mobileWebUrl: string; webUrl: string } };
   buttons: { title: string; link: { mobileWebUrl: string; webUrl: string } }[];
 }
-export interface KakaoNaviDestination { name: string; x: number; y: number; coordType: 'wgs84'; }
 
 interface KakaoSdk {
   init: (key: string) => void;
   isInitialized: () => boolean;
   Share: { sendDefault: (payload: KakaoSharePayload) => unknown };
-  Navi?: { start: (destination: KakaoNaviDestination) => unknown };
 }
 declare global { interface Window { Kakao?: KakaoSdk } }
 

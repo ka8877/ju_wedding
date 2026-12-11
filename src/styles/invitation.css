@@ -397,19 +397,16 @@
 .invite-navigation > h3 { font-size: max(16px, calc(16px * var(--invite-copy-scale, 1))); font-weight: 700; color: var(--invite-ink); }
 .invite-navigation > p { margin: 5px 0 12px; font-size: max(13px, calc(13px * var(--invite-copy-scale, 1))); line-height: 1.6; color: color-mix(in srgb, var(--invite-ink) 82%, var(--invite-bg)); }
 .invite-map-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.invite-map-actions > :is(a, button) { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 46px; padding: 6px 1px; border: 1px solid var(--invite-line); border-radius: 6px; background: var(--invite-bg); color: var(--invite-ink); text-align: center; }
+.invite-map-actions > a { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 46px; padding: 6px 1px; border: 1px solid var(--invite-line); border-radius: 6px; background: var(--invite-bg); color: var(--invite-ink); text-align: center; }
 .invite-map-label { font-size: max(13px, calc(13px * var(--invite-copy-scale, 1))); font-weight: 500; line-height: 1.4; white-space: nowrap; }
 .invite-map-icon { display: block; width: 20px; height: 20px; flex: none; border-radius: 5px; }
-.invite-navigation .invite-map-fallback, .invite-navi-help :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: transparent; border: 0; color: var(--invite-ink); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
-.invite-navi-help { margin-top: 12px; padding: 12px 14px 4px; border: 1px solid var(--invite-line); border-radius: 6px; font-size: 13px; line-height: 1.65; }
-.invite-navi-help > p + p { font-weight: 500; }
-.invite-navi-help > div { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.invite-navigation .invite-map-fallback { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: transparent; border: 0; color: var(--invite-ink); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
 @container venue-navigation (max-width: 290px) {
-  .invite-map-actions > :is(a, button) { flex-direction: column; gap: 3px; }
+  .invite-map-actions > a { flex-direction: column; gap: 3px; }
 }
 @container venue-navigation (max-width: 316px) {
-  .invitation:is([data-font-size='large'], [data-invitation-font='clear-handwriting']) .invite-map-actions > :is(a, button) { flex-direction: column; gap: 3px; }
+  .invitation:is([data-font-size='large'], [data-invitation-font='clear-handwriting']) .invite-map-actions > a { flex-direction: column; gap: 3px; }
 }
 @container venue-navigation (max-width: 342px) {
-  .invitation[data-font-size='large'][data-invitation-font='clear-handwriting'] .invite-map-actions > :is(a, button) { flex-direction: column; gap: 3px; }
+  .invitation[data-font-size='large'][data-invitation-font='clear-handwriting'] .invite-map-actions > a { flex-direction: column; gap: 3px; }
 }

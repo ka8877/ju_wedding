@@ -1,7 +1,6 @@
 import { expect, test } from './helpers';
 
-test('three map apps are always in one row and receive the venue pin on mobile', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('three map apps are always in one row and receive the venue pin on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   const otherProviderRequests: string[] = [];
   page.on('request', request => { if (/https:\/\/(?:map\.kakao\.com|www\.tmap\.co\.kr|(?:maps|www)\.google\.com\/maps)/.test(request.url())) otherProviderRequests.push(request.url()); });
@@ -12,8 +11,8 @@ test('three map apps are always in one row and receive the venue pin on mobile',
   const nav = location.getByRole('navigation', { name: '예식장 길찾기' });
   await expect(nav.getByRole('heading', { name: '내비게이션', exact: true })).toBeVisible();
   await expect(nav.getByText('원하시는 앱을 선택하시면 길안내가 시작됩니다.', { exact: true })).toBeVisible();
-  const actions = nav.locator('.invite-map-actions > :is(a,button)');
-  await expect(actions).toHaveText(['네이버지도', '티맵지도', '카카오내비']);
+  const actions = nav.getByRole('link');
+  await expect(actions).toHaveText(['네이버지도', '티맵지도', '카카오맵']);
   const icons = actions.locator('img[alt=""]');
   await expect(icons).toHaveCount(3);
   expect(await icons.evaluateAll(async images => {
@@ -42,12 +41,10 @@ test('three map apps are always in one row and receive the venue pin on mobile',
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
   expect(await page.locator('.invite-hero-date').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(13);
-  const kakao = nav.getByRole('button', { name: '카카오내비', exact: true });
-  await expect(kakao).toHaveAttribute('data-kakaonavi-ready', 'false');
+  const kakao = nav.getByRole('link', { name: '카카오맵', exact: true });
+  const destination = 'https://map.kakao.com/link/to/' + encodeURIComponent('HD현대글로벌R&D센터') + ',37.3768838,127.1043929';
+  await expect(kakao).toHaveAttribute('href', destination);
+  await page.route('https://map.kakao.com/**', route => route.fulfill({ contentType: 'text/plain', body: '테스트 목적지' }));
   await kakao.click();
-  await expect(nav.getByRole('status')).toHaveText('목적지를 복사해 카카오내비 앱에서 검색해 주세요.');
-  await expect(nav.getByRole('link', { name: '카카오내비 앱 보기' })).toHaveAttribute('href', /apps\.apple\.com\/kr\/app\/id417698849/);
-  await expect(nav.getByRole('link', { name: '카카오맵에서 경로 보기' })).toHaveAttribute('href', /^https:\/\/map\.kakao\.com\/link\/to\/.+,37\.3768838,127\.1043929$/);
-  await nav.getByRole('button', { name: '목적지 복사', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('경기 성남시 분당구 분당수서로 477');
+  await expect(page).toHaveURL(destination);
 });
