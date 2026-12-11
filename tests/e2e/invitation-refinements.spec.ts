@@ -25,6 +25,39 @@ async function publishFixture(page: Page, data: WeddingData) {
   await page.reload();
 }
 
+test('one palette background runs behind every invitation section and the page footer', async ({ page }) => {
+  const data = structuredClone(defaultWedding);
+  data.showVerse = true;
+  data.design.showBlessing = true;
+  data.photos = [{ id: 'moment', alt: '웨딩 사진', url: image }];
+  data.accounts = [{ id: 'account', side: 'groom', bank: '테스트 은행', holder: '신랑', number: '000-000' }];
+  data.guestFeatures.shuttle.daejeon = '대전 출발';
+  data.guestFeatures.opening.enabled = false;
+
+  for (const variant of [
+    { width: 390, template: 'letter', theme: 'olive', background: 'plain', color: 'rgb(244, 243, 235)' },
+    { width: 1280, template: 'chapel', theme: 'midnight', background: 'paper', color: 'rgb(31, 43, 59)' },
+  ] as const) {
+    data.design.template = variant.template;
+    data.design.background = variant.background;
+    data.theme = variant.theme;
+    await page.setViewportSize({ width: variant.width, height: 844 });
+    await publishFixture(page, data);
+
+    const invitation = page.locator('main.invitation');
+    await expect(invitation).toHaveCSS('background-color', variant.color);
+    await expect(invitation).toHaveCSS('background-image', variant.background === 'plain' ? 'none' : /gradient/);
+    await expect(invitation.locator('[data-section]')).toHaveCount(10);
+    await expect(invitation.getByRole('link', { name: '우리 청첩장 관리' })).toHaveCount(1);
+    const surfaces = invitation.locator('.app-preview-note, .invite-sheet, .invite-hero, .invite-section-wrapper, [data-section], .invite-closing, .app-management');
+    const painted = await surfaces.evaluateAll(elements => elements.filter(element => {
+      const { backgroundColor, backgroundImage } = getComputedStyle(element);
+      return backgroundColor !== 'rgba(0, 0, 0, 0)' || backgroundImage !== 'none';
+    }).map(element => element.className));
+    expect(painted).toEqual([]);
+  }
+});
+
 test('the letter invitation presents saved wedding details before its artwork on small phones', async ({ page }) => {
   const data = structuredClone(defaultWedding);
   data.theme = 'peach';

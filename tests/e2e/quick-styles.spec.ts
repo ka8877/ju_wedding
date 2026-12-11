@@ -55,6 +55,10 @@ test('advanced typography and background controls are optional and reflect in th
   await expect(preview).toHaveAttribute('data-font', 'myeongjo');
   await expect(preview).toHaveAttribute('data-background', 'starlight');
   await expect(preview).toHaveAttribute('data-theme', 'midnight');
+  await expect(preview).toHaveCSS('background-color', 'rgb(31, 43, 59)');
+  await expect(preview).toHaveCSS('background-image', /gradient/);
+  await expect(preview.locator('.invite-letter')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(preview.locator('.invite-letter')).toHaveCSS('background-image', 'none');
   await page.getByRole('button', { name: '다정한 손글씨', exact: true }).click();
   await page.getByRole('button', { name: '흩날리는 꽃잎 배경', exact: true }).click();
   await expect(preview).toHaveAttribute('data-font', 'handwriting');

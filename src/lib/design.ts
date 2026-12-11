@@ -25,6 +25,9 @@ export const palettes: { id: ThemeId; name: string; color: string; background: s
   { id: 'peach', name: '피치 블로썸', color: '#a96b50', background: '#fff3eb', description: '햇살처럼 다정한 살구빛' },
   { id: 'sky', name: '블루 세레니티', color: '#527b91', background: '#edf4f8', description: '맑고 깨끗한 하늘빛' },
 ];
+export function getPalette(theme: ThemeId) {
+  return palettes.find(palette => palette.id === theme) ?? palettes[0];
+}
 export const templates: { id: TemplateId; name: string; tag: string; description: string; theme: ThemeId; font: WeddingDesign['font']; photoShape: WeddingDesign['photoShape']; title: string; subtitle: string }[] = [
   { id: 'garden', name: '보태니컬 가든', tag: 'NATURAL', description: '꽃과 아치로 여는 자연스러운 초대', theme: 'olive', font: 'serif', photoShape: 'arch', title: 'With you,\nalways.', subtitle: '함께여서, 더 아름다운 날' },
   { id: 'editorial', name: '에디토리얼', tag: 'MINIMAL', description: '큰 타이포와 여백, 우리의 웨딩 매거진', theme: 'ivory', font: 'sans', photoShape: 'rectangle', title: 'Our next\nchapter.', subtitle: '우리의 다음 페이지에 초대합니다' },

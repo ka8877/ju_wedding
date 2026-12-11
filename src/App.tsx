@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { ArrowLeft, ArrowUpRight, Flower2, LockKeyhole, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, Flower2, LockKeyhole, LoaderCircle } from 'lucide-react';
 import InvitationPreparing from './components/InvitationPreparing';
 import { defaultWedding } from './lib/defaults';
 import type { WeddingData } from './lib/types';
@@ -172,9 +172,7 @@ export default function App() {
   /></Suspense>;
 
   if (!publicData) return <InvitationPreparing />;
-  return <>
-    {!cloudConfigured && <div className="app-preview-note">디자인 미리보기 · 사진과 예식 정보를 채워 주세요.</div>}
-    <Suspense fallback={<main className="app-loading" role="status">청첩장을 열고 있어요.</main>}><Invitation data={publicData} /></Suspense>
-    <footer className="app-management"><a href="#/admin">우리 청첩장 관리 <ArrowUpRight size={12} /></a></footer>
-  </>;
+  return <Suspense fallback={<main className="app-loading" role="status">청첩장을 열고 있어요.</main>}>
+    <Invitation data={publicData} showPreviewNote={!cloudConfigured} />
+  </Suspense>;
 }

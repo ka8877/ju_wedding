@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowUpRight, Bus, Check, ChevronDown, ChevronUp, Copy, Heart, Mail, MapPin, MessageCircle, Phone, X } from 'lucide-react';
 import type { SectionId, WeddingData } from '../lib/types';
-import { getDesign, sectionIds } from '../lib/design';
+import { getDesign, getPalette, sectionIds } from '../lib/design';
 import { copyText } from '../lib/utils';
 import InvitationCalendarSave from './InvitationCalendarSave';
 import GalleryLightbox from './GalleryLightbox';
@@ -20,7 +20,7 @@ import '../styles/invitation-refinements.css';
 import '../styles/invitation-font.css';
 import '../styles/invitation-customization.css';
 
-interface InvitationProps { data: WeddingData; preview?: boolean }
+interface InvitationProps { data: WeddingData; preview?: boolean; showPreviewNote?: boolean }
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
 
 const sectionLinks = [
@@ -49,7 +49,7 @@ function dateLabel(date: Date, time: string) {
   return `${label} ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit', hour12: true }).format(date)}`;
 }
 
-export default function Invitation({ data, preview = false }: InvitationProps) {
+export default function Invitation({ data, preview = false, showPreviewNote = false }: InvitationProps) {
   const [copied, setCopied] = useState('');
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
@@ -172,7 +172,11 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
     chapel: <>{masthead}<div className="invite-chapel-heading">{cross}<span>BY GRACE, THROUGH LOVE</span></div>{heading}<div className="invite-chapel-window">{cover}</div>{details}{quickLinks}</>,
     letter: <>{masthead}<div className="invite-letter-heading"><span className="invite-letter-to">To. 소중한 당신에게</span>{heading}</div>{details}<div className="invite-envelope">{cover}{design.showDecoration && <span className="invite-wax-seal" aria-hidden="true"><Heart size={19} strokeWidth={1} /></span>}</div><div className="invite-letter-signoff"><span>with all our love,</span>{englishNames}</div>{quickLinks}</>,
   };
-  const style = { ...(design.accentColor && /^#[0-9a-f]{6}$/i.test(design.accentColor) ? { '--invite-accent': design.accentColor } : {}) } as CSSProperties;
+  const palette = getPalette(data.theme);
+  const style = {
+    '--invite-bg': palette.background,
+    '--invite-accent': /^#[0-9a-f]{6}$/i.test(design.accentColor) ? design.accentColor : palette.color,
+  } as CSSProperties;
   const sections: Record<SectionId, ReactNode> = {
     invitation: (<section data-section="invitation" id="our-invitation" tabIndex={-1} className="invite-section invite-letter invite-reveal invite-content-section">
         <div className="invite-section-index"><span>{sectionNumber('invitation')}</span><i /><span>INVITATION</span></div>
@@ -239,11 +243,15 @@ export default function Invitation({ data, preview = false }: InvitationProps) {
   return (
     <InvitationFontProvider font={design.font} buttonShape={design.buttonShape}>
     <main className={`invitation invite-template--${design.template}${preview ? ' invitation--preview' : ''}`} data-theme={data.theme} data-template={design.template} data-font={design.font} data-invitation-font={design.font} data-background={design.background} data-font-size={design.fontSize} data-photo-shape={design.photoShape} data-decoration={design.showDecoration} data-line-spacing={design.lineSpacing} data-letter-spacing={design.letterSpacing} data-section-spacing={design.sectionSpacing} data-body-alignment={design.bodyAlignment} data-button-shape={design.buttonShape} data-gallery-gap={design.galleryGap} style={style} ref={root}>
-      <InvitationOpening enabled={features.opening.enabled} groomName={data.groom.name} brideName={data.bride.name} imageUrl={`${import.meta.env.BASE_URL}garden-wedding.webp`} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} preview={preview} />
-      <MusicPlayer settings={features.music} preview={preview} />
-      <section className="invite-hero" aria-labelledby="wedding-title">{heroLayouts[design.template]}</section>
-      {visibleSections.map(id => <div key={id} className="invite-section-wrapper">{sections[id]}</div>)}
-      <footer className="invite-closing invite-reveal">{decoration}<p className="invite-preserve">{data.closing}</p><span className="invite-closing-script invite-preserve">{design.closingTitle}</span><div className="invite-closing-names">{data.groom.name}<Heart size={10} strokeWidth={1.2} />{data.bride.name}</div>{!preview && <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} />}<div className="invite-footer-mark"><span>WITH LOVE,</span><strong>{data.groom.englishName || data.groom.name} & {data.bride.englishName || data.bride.name}</strong></div></footer>
+      {showPreviewNote && <div className="app-preview-note">디자인 미리보기 · 사진과 예식 정보를 채워 주세요.</div>}
+      <InvitationOpening enabled={features.opening.enabled} groomName={data.groom.name} brideName={data.bride.name} imageUrl={`${import.meta.env.BASE_URL}garden-wedding.webp`} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} backgroundColor={palette.background} preview={preview} />
+      <div className="invite-sheet">
+        <MusicPlayer settings={features.music} preview={preview} />
+        <section className="invite-hero" aria-labelledby="wedding-title">{heroLayouts[design.template]}</section>
+        {visibleSections.map(id => <div key={id} className="invite-section-wrapper">{sections[id]}</div>)}
+        <footer className="invite-closing invite-reveal">{decoration}<p className="invite-preserve">{data.closing}</p><span className="invite-closing-script invite-preserve">{design.closingTitle}</span><div className="invite-closing-names">{data.groom.name}<Heart size={10} strokeWidth={1.2} />{data.bride.name}</div>{!preview && <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} kakaoJavascriptKey={features.sharing.kakaoJavascriptKey} />}<div className="invite-footer-mark"><span>WITH LOVE,</span><strong>{data.groom.englishName || data.groom.name} & {data.bride.englishName || data.bride.name}</strong></div></footer>
+      </div>
+      {!preview && <div className="app-management"><a href="#/admin">우리 청첩장 관리 <ArrowUpRight size={12} /></a></div>}
 
       {copied && <div className="invite-toast" role="status"><Check size={15} />{copied}</div>}
       {lightbox !== null && data.photos[lightbox] && <GalleryLightbox photos={data.photos} index={lightbox} onChange={setLightbox} onClose={() => setLightbox(null)} />}

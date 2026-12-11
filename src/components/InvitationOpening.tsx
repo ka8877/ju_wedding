@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight } from 'lucide-react';
 import type { FontId } from '../lib/types';
@@ -10,6 +10,7 @@ interface InvitationOpeningProps {
   groomName: string;
   brideName: string;
   imageUrl: string;
+  backgroundColor: string;
   sessionKey: string;
   preview?: boolean;
   previewRequest?: number;
@@ -26,7 +27,7 @@ function isSectionLink() {
 }
 
 /** A muted garden film, with a bounded still-image alternative and immediate skip. */
-export default function InvitationOpening({ enabled, groomName, brideName, imageUrl, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
+export default function InvitationOpening({ enabled, groomName, brideName, imageUrl, backgroundColor, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
   const invitationFont = useInvitationFont();
   const [phase, setPhase] = useState<OpeningPhase>('closed');
   const [fallback, setFallback] = useState(false);
@@ -73,7 +74,7 @@ export default function InvitationOpening({ enabled, groomName, brideName, image
     setFallback(false); setElapsed(0); setPhase('ready');
   }, [enabled, preview, replay, previewRequest, sessionKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!visible || !dialog.current) return;
     const element = dialog.current;
     if (typeof element.showModal !== 'function') { complete(); return; }
@@ -139,6 +140,7 @@ export default function InvitationOpening({ enabled, groomName, brideName, image
 
   return createPortal(<dialog
     className={`invite-opening invite-opening--${phase}`}
+    style={{ backgroundColor }}
     data-invitation-font={font || invitationFont}
     data-opening-state={phase} data-motion="full"
     data-opening-media={still ? 'fallback' : 'video'}

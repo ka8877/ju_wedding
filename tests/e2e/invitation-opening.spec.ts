@@ -84,6 +84,8 @@ test('a root visit plays the full garden entrance and a fresh reload plays it ag
   const film = entrance.locator('video.invite-opening-film');
   const copy = entrance.locator('.invite-opening-copy');
   await expect(entrance).toBeVisible();
+  const pageBackground = await page.locator('main.invitation').evaluate(element => getComputedStyle(element).backgroundColor);
+  await expect(entrance).toHaveCSS('background-color', pageBackground);
   await expect(entrance.getByRole('heading')).toContainText(defaultWedding.groom.name);
   await expect(entrance.getByRole('heading')).toContainText(defaultWedding.bride.name);
   await expect(entrance.getByRole('button')).toHaveCount(1);

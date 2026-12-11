@@ -1,8 +1,8 @@
 import { cloneElement, isValidElement, useId, useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { ArrowDown, ArrowUp, BookHeart, Check, ChevronDown, Cross, Eye, Flower2, Heart, HelpCircle, Image, Palette, RotateCcw, Shuffle, Sparkles, Type } from 'lucide-react';
-import type { SectionId, TemplateId, WeddingData, WeddingDesign } from '../lib/types';
-import { applyStylePack, applyTemplate, backgrounds, fonts, getDesign, invitationPresets, palettes, randomizeStyle, recommendedStylePacks, sectionIds, sectionLabels, stylePacks, templates, versePresets } from '../lib/design';
+import type { SectionId, TemplateId, ThemeId, WeddingData, WeddingDesign } from '../lib/types';
+import { applyStylePack, applyTemplate, backgrounds, fonts, getDesign, getPalette, invitationPresets, palettes, randomizeStyle, recommendedStylePacks, sectionIds, sectionLabels, stylePacks, templates, versePresets } from '../lib/design';
 import '../styles/design-editor.css';
 import DesignDetailControls from './DesignDetailControls';
 
@@ -14,8 +14,8 @@ function DesignField({ label, hint, children }: { label: string; hint?: string; 
   return <div className="editor-field design-field"><label htmlFor={id}>{label}</label>{control}{hint && <small id={`${id}-hint`}>{hint}</small>}</div>;
 }
 
-function TemplatePreview({ id, name, theme, font = 'serif', background = 'plain' }: { id: TemplateId; name: string; theme: string; font?: string; background?: string }) {
-  const palette = palettes.find(item => item.id === theme) || palettes[0];
+function TemplatePreview({ id, name, theme, font = 'serif', background = 'plain' }: { id: TemplateId; name: string; theme: ThemeId; font?: string; background?: string }) {
+  const palette = getPalette(theme);
   const style = { '--thumb-color': palette.color, '--thumb-paper': palette.background } as CSSProperties;
   return <span className={`design-template-preview design-template-${id} design-preview-font-${font} design-preview-bg-${background}`} style={style} aria-hidden="true">
     {id === 'garden' && <><span className="design-thumb-overline">THE WEDDING OF</span><span className="design-thumb-flower"><Flower2 size={28} strokeWidth={.8} /></span><span className="design-thumb-title">With you,<br /><i>always.</i></span><span className="design-thumb-arch"><Flower2 size={35} strokeWidth={.7} /></span><span className="design-thumb-name">HYUNBUM & JUYOUNG</span></>}
@@ -35,7 +35,7 @@ function SectionToggle({ label, checked, onChange }: { label: string; checked: b
 export default function DesignEditor({ data, onChange, onPreview }: DesignEditorProps) {
   const design = getDesign(data);
   const [announcement, setAnnouncement] = useState('');
-  const currentPalette = palettes.find(item => item.id === data.theme) || palettes[0];
+  const currentPalette = getPalette(data.theme);
   const selectedPack = stylePacks.find(pack => pack.template === design.template && pack.theme === data.theme && pack.font === design.font && pack.background === design.background && pack.photoShape === design.photoShape && pack.galleryLayout === design.galleryLayout && pack.showDecoration === design.showDecoration && !design.accentColor);
   const updateDesign = (patch: Partial<WeddingDesign>) => onChange({ ...data, design: { ...design, ...patch } });
   const sectionVisible = (id: SectionId) => !design.hiddenSections.includes(id) && (id === 'verse' ? data.showVerse : id === 'blessing' ? design.showBlessing : id === 'rsvp' || id === 'snap' || id === 'shuttle' ? data.guestFeatures[id].enabled : true);
