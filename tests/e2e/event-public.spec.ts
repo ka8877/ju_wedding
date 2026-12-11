@@ -35,7 +35,7 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
     { id: 'bride-account', side: 'bride', bank: '테스트은행', number: '333-444', holder: '권주영' },
   ];
   await publishFixture(page, data);
-  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 2월 20일 토요일 오후 12:30');
+  await expect(page.locator('.invite-hero-date')).toHaveText('2027년 02월 20일 토요일 낮 12시 30분');
   await expect(page.locator('.invite-hero-venue')).toContainText('HD현대글로벌R&D센터 아산홀');
   await expect(page.locator('.invite-family-row').first()).toContainText('조성진 · 이진용');
   await expect(page.locator('.invite-family-row').first()).toContainText('의 장남');
@@ -43,16 +43,15 @@ test('known wedding facts, family order, transport and shuttle guidance appear i
   await expect(page.locator('.invite-family-row').nth(1)).toContainText('권용덕 · 이선애');
   await expect(page.locator('.invite-family-row').nth(1)).toContainText('의 차녀');
   await expect(page.locator('.invite-family-row').nth(1).locator('strong')).toHaveText('주영');
-  expect(await page.locator('.invite-content-section').evaluateAll(elements => elements.map(element => element.getAttribute('data-section')))).toEqual(['invitation', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'shuttle', 'accounts']);
+  expect(await page.locator('.invite-content-section').evaluateAll(elements => elements.map(element => element.getAttribute('data-section')))).toEqual(['invitation', 'calendar', 'gallery', 'rsvp', 'snap', 'location', 'accounts']);
   for (const title of ['지하철', '버스', '자가용']) await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '카카오맵', exact: true })).toHaveAttribute('href', 'kakaomap://route?ep=37.3768838,127.1043929&by=CAR');
-  const shuttle = page.locator('.invite-shuttle-group').first();
-  await expect(shuttle.locator('p')).not.toBeVisible();
-  await shuttle.locator('summary').click();
+  const shuttle = page.locator('#location .invite-directions .invite-shuttle-direction');
+  await expect(shuttle).toBeVisible();
   await expect(shuttle.locator('p')).toHaveText('경주 탑승 안내 테스트');
   await expect(page.locator('.invite-gallery-item')).toHaveCount(1);
-  await expect(page.locator('.invite-shuttle-group')).toHaveCount(1);
-  await expect(page.locator('[data-section="shuttle"] summary').filter({ hasText: '대전 출발' })).toHaveCount(0);
+  await expect(page.locator('[data-section="shuttle"]')).toHaveCount(0);
+  await expect(page.locator('#location')).not.toContainText('대전 출발');
   await expect(page.locator('.invite-account-group')).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -65,7 +64,7 @@ test('empty gallery and shuttle details do not add unfinished sections to the gu
   await expect(page.locator('[data-section="gallery"]')).toHaveCount(0);
   await expect(page.locator('[data-section="shuttle"]')).toHaveCount(0);
   await expect(page.locator('.invite-gallery-empty')).toHaveCount(0);
-  await expect(page.locator('.invite-shuttle-group')).toHaveCount(0);
+  await expect(page.locator('.invite-shuttle-direction')).toHaveCount(0);
   await expect(page.locator('[data-section="location"]')).toHaveCount(1);
 });
 

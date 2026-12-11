@@ -1,0 +1,88 @@
+/* The printed card has a 2:3 portrait; on short phones the frame shrinks
+   before the date and venue, so guests can still read the entire cover. */
+.invitation[data-cover-layout='portrait'] .invite-hero {
+  padding: 0;
+  color: var(--invite-ink);
+  background: transparent;
+}
+
+.invite-portrait-main {
+  display: grid;
+  grid-template-rows: auto minmax(120px, 1fr) auto;
+  row-gap: clamp(14px, 5.5cqw, 28px);
+  height: min(100svh, calc(150cqw + 255px));
+  min-height: min-content;
+  padding: clamp(15px, 4.5svh, 42px) 4% clamp(16px, 3.8svh, 32px);
+  text-align: center;
+}
+
+.invitation:has(> .app-preview-note) .invite-portrait-main {
+  height: min(calc(100svh - 40px), calc(150cqw + 255px));
+}
+
+/* The editor's simulated phone can be shorter than the surrounding monitor. */
+.editor-phone-frame:has(.invite-portrait-main) { container-type: size; }
+@container (min-height: 1px) {
+  .editor-phone-frame .invite-portrait-main { max-height: 100cqh; }
+}
+
+.invite-portrait-heading { display: grid; justify-items: center; align-content: center; gap: 6px; }
+.invite-portrait-heading .invite-cover-date {
+  font-family: 'Noto Serif KR', Georgia, serif !important;
+  font-size: clamp(22px, 5.8cqw, 30px);
+  line-height: 1.25;
+  font-weight: 400;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: .035em;
+}
+
+.invitation .invite-portrait-heading .invite-korean-names {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: .55em;
+  font-size: calc(clamp(14px, 3.9cqw, 19px) * var(--invite-copy-scale));
+  line-height: 1.65;
+  font-weight: 400;
+  letter-spacing: .14em;
+  color: var(--invite-ink);
+  overflow-wrap: anywhere;
+}
+.invitation:is([data-font='sans'], [data-font='serif']) .invite-portrait-heading .invite-korean-names span {
+  font-family: 'Noto Serif KR', 'Batang', serif !important;
+}
+.invite-portrait-dot { font-size: .82em; letter-spacing: 0; }
+
+.invite-portrait-media { container-type: size; display: grid; place-items: start center; min-width: 0; }
+.invitation .invite-portrait-media .invite-cover {
+  position: relative;
+  inset: auto;
+  width: min(100cqw, calc(100cqh * 2 / 3));
+  height: auto;
+  aspect-ratio: 2 / 3;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 50% 50% 2px 2px / 33.333% 33.333% 2px 2px;
+}
+.invitation .invite-portrait-media .invite-cover-image {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.invite-portrait-details { display: grid; justify-items: center; gap: 4px; }
+.invitation .invite-portrait-details p {
+  margin: 0 !important;
+  font-size: calc(clamp(13px, 3.6cqw, 17px) * var(--invite-copy-scale));
+  line-height: 1.65;
+  letter-spacing: .01em;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  color: var(--invite-ink);
+}
+.invitation .invite-portrait-details .invite-hero-venue { color: color-mix(in srgb, var(--invite-ink) 84%, var(--invite-bg)); }
+.invitation[data-cover-layout='portrait'] .invite-quick-links { margin: 8px auto 24px; }

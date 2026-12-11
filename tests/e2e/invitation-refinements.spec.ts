@@ -35,7 +35,7 @@ test('one palette background runs behind every invitation section and the page f
   data.guestFeatures.opening.enabled = false;
 
   for (const variant of [
-    { width: 390, template: 'letter', theme: 'olive', background: 'plain', color: 'rgb(244, 243, 235)' },
+    { width: 390, template: 'letter', theme: 'olive', background: 'plain', color: 'rgb(241, 244, 238)' },
     { width: 1280, template: 'chapel', theme: 'midnight', background: 'paper', color: 'rgb(31, 43, 59)' },
   ] as const) {
     data.design.template = variant.template;
@@ -47,7 +47,8 @@ test('one palette background runs behind every invitation section and the page f
     const invitation = page.locator('main.invitation');
     await expect(invitation).toHaveCSS('background-color', variant.color);
     await expect(invitation).toHaveCSS('background-image', variant.background === 'plain' ? 'none' : /gradient/);
-    await expect(invitation.locator('[data-section]')).toHaveCount(10);
+    await expect(invitation.locator('[data-section]')).toHaveCount(8);
+    await expect(invitation.locator('[data-section="verse"], [data-section="shuttle"]')).toHaveCount(0);
     await expect(invitation.getByRole('link', { name: '우리 청첩장 관리' })).toHaveCount(1);
     const surfaces = invitation.locator('.app-preview-note, .invite-sheet, .invite-hero, .invite-section-wrapper, [data-section], .invite-closing, .app-management');
     const painted = await surfaces.evaluateAll(elements => elements.filter(element => {
@@ -62,6 +63,7 @@ test('the letter invitation presents saved wedding details before its artwork on
   const data = structuredClone(defaultWedding);
   data.theme = 'peach';
   data.design.template = 'letter';
+  data.design.coverLayout = 'theme';
   data.design.font = 'sans';
   data.design.heroTitle = '함께 쓰는\n우리의 다음 장';
   data.design.heroSubtitle = '소중한 분들과 함께할 우리의 시작';

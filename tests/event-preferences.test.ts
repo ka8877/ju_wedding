@@ -73,10 +73,10 @@ describe('Juyoung’s confirmed event preferences', () => {
     expect(upgraded.date).toBe(legacy.date); expect(upgraded.time).toBe(legacy.time);
     expect(upgraded.groom.father).toBe('직접 입력한 성함');
     expect(upgraded.venue).toMatchObject({ name: '직접 입력한 예식장', hall: '', address: '직접 입력한 주소' });
-    expect(upgraded.design.sectionOrder.filter(id => !['rsvp', 'snap', 'shuttle'].includes(id))).toEqual(legacy.design.sectionOrder);
+    expect(upgraded.design.sectionOrder.filter(id => !['rsvp', 'snap'].includes(id))).toEqual(legacy.design.sectionOrder.filter(id => id !== 'verse'));
     expect(upgraded.design.sectionOrder.indexOf('rsvp')).toBe(upgraded.design.sectionOrder.indexOf('gallery') + 1);
     expect(upgraded.design.sectionOrder.indexOf('snap')).toBe(upgraded.design.sectionOrder.indexOf('rsvp') + 1);
-    expect(upgraded.design.sectionOrder.indexOf('shuttle')).toBe(upgraded.design.sectionOrder.indexOf('location') + 1);
+    expect(upgraded.design.sectionOrder).not.toContain('shuttle');
   });
 
   it('keeps later intentional blanks and feature customizations after the migration marker is saved', () => {

@@ -7,6 +7,7 @@ describe('invitation arrival and cover preferences', () => {
     const legacy = JSON.parse(JSON.stringify(defaultWedding));
     legacy.coverPhoto = 'https://example.test/our-wedding.webp';
     delete legacy.design.coverStyle;
+    delete legacy.design.coverLayout;
     delete legacy.design.photoPositionX;
     legacy.design.photoPosition = 33;
     delete legacy.guestFeatures.opening;
@@ -14,6 +15,7 @@ describe('invitation arrival and cover preferences', () => {
     const data = normalizeWedding(legacy);
     expect(data.coverPhoto).toBe(legacy.coverPhoto);
     expect(data.design.coverStyle).toBe('auto');
+    expect(data.design.coverLayout).toBe('portrait');
     expect(data.design.photoPositionX).toBe(50);
     expect(data.design.photoPosition).toBe(33);
     expect(data.guestFeatures.music.trackId).toBe('little-waltz');
@@ -24,6 +26,7 @@ describe('invitation arrival and cover preferences', () => {
     const data = structuredClone(defaultWedding);
     data.coverPhoto = 'https://example.test/our-wedding.webp';
     data.design.coverStyle = 'garden';
+    data.design.coverLayout = 'theme';
     data.guestFeatures.music.trackId = 'garden-party';
     data.guestFeatures.opening.enabled = false;
     const restored = normalizeWedding(JSON.parse(JSON.stringify(data)));
@@ -34,6 +37,7 @@ describe('invitation arrival and cover preferences', () => {
 
   it.each([
     { design: { coverStyle: 'unknown' } },
+    { design: { coverLayout: 'unknown' } },
     { design: { photoPositionX: -1 } },
     { design: { photoPositionX: '50' } },
     { guestFeatures: { music: { trackId: 'unknown' } } },

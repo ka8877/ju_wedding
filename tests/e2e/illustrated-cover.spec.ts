@@ -49,7 +49,8 @@ test('the illustration can replace a photo cover without deleting the photo and 
   await illustration.click();
   await expect(illustration).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.editor-preview .invite-cover-image')).toHaveAttribute('src', /garden-wedding\.webp$/);
-  await expect(page.locator('.editor-preview .invite-illustration-names')).toContainText('조현범');
+  await expect(page.locator('.editor-preview .invite-korean-names')).toContainText('조현범');
+  await expect(cover.locator('..')).not.toContainText('조현범');
   await page.getByRole('button', { name: '초안 저장', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: '초안을 저장했어요' })).toBeVisible();
   await page.reload();

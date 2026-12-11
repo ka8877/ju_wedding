@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, useId, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { Bus, Camera, ClipboardCheck, DoorOpen, Eye, Images, Music2 } from 'lucide-react';
+import { Camera, ClipboardCheck, DoorOpen, Eye, Images, Music2 } from 'lucide-react';
 import type { WeddingData, WeddingGuestFeatures } from '../lib/types';
 import { getPalette } from '../lib/design';
 import MusicLibraryPicker from './MusicLibraryPicker';
@@ -30,7 +30,7 @@ export default function EventOptionsEditor({ data, onChange }: Props) {
   const [openingPreview, setOpeningPreview] = useState(0);
   const update = <K extends keyof WeddingGuestFeatures>(group: K, patch: Partial<WeddingGuestFeatures[K]>) => {
     const next = { ...features, [group]: { ...features[group], ...patch } };
-    const section = group === 'rsvp' || group === 'snap' || group === 'shuttle' ? group : null;
+    const section = group === 'rsvp' || group === 'snap' ? group : null;
     const visibilityChanged = section && Object.hasOwn(patch, 'enabled');
     onChange({ ...data, guestFeatures: next, ...(visibilityChanged ? { design: { ...data.design, hiddenSections: data.design.hiddenSections.filter(id => id !== section) } } : {}) });
   };
@@ -74,11 +74,6 @@ export default function EventOptionsEditor({ data, onChange }: Props) {
       <p className="event-option-note">받은 사진은 하객 응답 메뉴에서 두 분만 확인해요. 공개 갤러리에 자동으로 올라가지 않습니다.</p>
     </Card>
 
-    <Card icon={<Bus size={19} />} title="대절버스 이용 안내" description="경주에서 출발하는 버스의 탑승 장소와 시간을 적어 주세요.">
-      <Toggle label="대절버스 안내 표시" checked={features.shuttle.enabled} onChange={enabled => update('shuttle', { enabled })} />
-      <Field label="대절버스 안내 제목"><input value={features.shuttle.title} onChange={event => update('shuttle', { title: event.target.value })} maxLength={100} /></Field>
-      <Field label="경주 대절버스 안내"><textarea rows={4} value={features.shuttle.gyeongju} onChange={event => update('shuttle', { gyeongju: event.target.value })} placeholder="출발 장소 · 집결 시간 · 탑승 안내" maxLength={2000} /></Field>
-    </Card>
 
     <p className="event-option-bottom-note">페이지의 표시 순서와 숨기기는 디자인 → 직접 세부 꾸미기 → 청첩장의 순서와 제목에서 바꿀 수 있어요.</p>
   </div>;

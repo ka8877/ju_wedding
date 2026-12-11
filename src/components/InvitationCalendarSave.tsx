@@ -39,7 +39,7 @@ export default function InvitationCalendarSave({ data }: { data: WeddingData }) 
     <button className="invite-outline-button invite-calendar-save" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <CalendarPlus size={15} strokeWidth={1.4} aria-hidden="true" />캘린더에 저장
     </button>
-    <GuestDialog open={open} onClose={() => setOpen(false)} title="캘린더에 저장" eyebrow="">
+    <GuestDialog open={open} onClose={() => setOpen(false)} title="캘린더에 저장">
       <div className="invite-calendar-options">
         {appleCalendar ? <>{fileOption}{googleOption}</> : <>{googleOption}{fileOption}</>}
       </div>
