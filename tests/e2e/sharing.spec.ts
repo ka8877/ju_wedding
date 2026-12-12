@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { expect, test } from './helpers';
 import type { Page } from '@playwright/test';
 import jsQR from 'jsqr';
+import { weddingPreviewUrl } from '../../src/lib/wedding-share-copy';
 
 const publicUrl = 'https://hyunbum-juyoung.pages.dev/';
 // pngjs is qrcode's locked Node renderer dependency. Transfer the compressed
@@ -66,7 +67,7 @@ test('guests can scan, save and copy a real QR that points to the public invitat
   expect(scanPng(source)).toBe(publicUrl);
   expect(Array.from(pixels.data.slice(0, 4))).toEqual([255, 255, 255, 255]);
   await dialog.getByRole('button', { name: '링크 복사', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(publicUrl);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(weddingPreviewUrl(publicUrl).href);
   await expect(dialog.getByRole('status')).toContainText('링크를 복사했어요');
   const downloadEvent = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'QR 이미지 저장', exact: true }).click();
@@ -153,7 +154,7 @@ test('the primary share action copies the link when device sharing is unavailabl
   await expect(page.getByRole('button', { name: '카카오톡으로 공유', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '청첩장 공유하기', exact: true }).click();
   await expect(page.locator('.wedding-share-feedback')).toHaveText('청첩장 링크를 복사했어요.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(publicUrl);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(weddingPreviewUrl(publicUrl).href);
   await expect(page.locator('.wedding-share-feedback')).not.toContainText(/전달되었습니다|전송 완료|공유 완료/);
 });
 

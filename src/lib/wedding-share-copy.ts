@@ -7,3 +7,11 @@ export function weddingShareCopy(names: string) {
     description: weddingShareDescription,
   };
 }
+
+// A new shared URL lets messengers fetch the current card again.
+export const weddingShareRevision = 'wedding-20270220';
+export function weddingPreviewUrl(href: string) {
+  const url = new URL(href);
+  url.searchParams.set('og', weddingShareRevision);
+  return url;
+}

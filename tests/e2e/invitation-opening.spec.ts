@@ -103,8 +103,9 @@ test('a root visit plays the full garden entrance and a fresh reload plays it ag
   await expect(entrance).toHaveAttribute('data-portrait-visible', 'true');
   await expect(entrance.locator('.invite-opening-petals i').first()).toHaveCSS('animation-name', 'invite-petal-fall');
   const portraitHeight = await entrance.locator('.invite-opening-portrait').evaluate(element => element.clientHeight);
-  const coverHeight = await page.locator('.invite-cover-image').evaluate(element => element.clientHeight);
-  expect(Math.abs(portraitHeight - coverHeight)).toBeLessThanOrEqual(2);
+  expect(portraitHeight).toBe(await entrance.evaluate(element => element.clientHeight));
+  await expect(entrance.locator('.invite-opening-still')).toHaveCSS('object-fit', 'cover');
+  await expect(entrance.locator('.invite-opening-petals i').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect.poll(() => copy.evaluate(element => Number(getComputedStyle(element).opacity))).toBeGreaterThan(.5);
   await page.screenshot({ path: testInfo.outputPath('garden-entrance-names.png') });
   await expect(entrance).toHaveCount(0, { timeout: 8000 });
@@ -247,30 +248,33 @@ test('a failed garden film falls back to a readable still and never blocks arriv
   await expect(page.locator('#wedding-title')).toBeFocused();
 });
 
-test('autoplay rejection uses the still fallback instead of leaving a frozen gate', async ({ page }) => {
+test('autoplay rejection still plays the ribbon animation before showing the portrait', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLMediaElement.prototype.play = function () { return Promise.reject(new DOMException('Autoplay is blocked in this test.', 'NotAllowedError')); };
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const entrance = page.locator('.invite-opening');
   await expect(entrance).toBeVisible();
+  const ribbon = entrance.locator('img.invite-opening-ribbon-fallback');
+  await expect(ribbon).toBeVisible();
+  await expect.poll(() => ribbon.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(entrance).toHaveAttribute('data-portrait-visible', 'false');
+  await expect(entrance).toHaveAttribute('data-portrait-visible', 'true', { timeout: 5200 });
   await expect.poll(() => entrance.locator('.invite-opening-copy').evaluate(element => Number(getComputedStyle(element).opacity))).toBeGreaterThan(.8);
   await expect(entrance).toHaveCount(0, { timeout: 6500 });
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
 });
 
-test('a four-second garden download delay still plays the video instead of the still fallback', async ({ page }) => {
+test('a slow video request switches promptly to the animated ribbon image', async ({ page }) => {
   await page.route('**/garden-entrance.mp4', async route => {
     await new Promise(resolve => setTimeout(resolve, 4000));
     await route.continue();
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const entrance = page.locator('.invite-opening');
-  const film = entrance.locator('video.invite-opening-film');
-  await expect(entrance).toBeVisible();
-  await expect.poll(() => film.evaluate(element => (element as HTMLVideoElement).currentTime), { timeout: 12_000 }).toBeGreaterThan(.8);
-  await expect(entrance).toHaveAttribute('data-opening-media', 'video');
-  expect(await film.evaluate(element => (element as HTMLVideoElement).readyState)).toBeGreaterThanOrEqual(2);
+  await expect(entrance.locator('img.invite-opening-ribbon-fallback')).toBeVisible({ timeout: 3500 });
+  await expect(entrance).toHaveAttribute('data-opening-media', 'fallback');
+  await expect(entrance).toHaveAttribute('data-portrait-visible', 'false');
   await entrance.getByRole('button', { name: '건너뛰기', exact: true }).click();
   await expect(entrance).toHaveCount(0, { timeout: 500 });
 });
