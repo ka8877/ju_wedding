@@ -6,7 +6,7 @@ import { useInvitationButtonShape, useInvitationFont } from './InvitationFont';
 import { Check, Copy, Download, ExternalLink, Heart, LoaderCircle, MessageCircle, QrCode, Share2, X } from 'lucide-react';
 import { invitationQr, invitationQrSize, invitationUrl } from '../lib/sharing';
 import { copyText } from '../lib/utils';
-import { weddingShareCopy } from '../lib/wedding-share-copy';
+import { weddingPreviewUrl, weddingShareCopy } from '../lib/wedding-share-copy';
 import { getShareThumbnailUrl } from '../lib/share-thumbnail';
 import { loadPublic } from '../lib/storage';
 import { loadKakaoSdk, shareKakaoInvitation } from '../lib/kakao-sharing';
@@ -58,13 +58,13 @@ export default function InvitationSharing({ names, thumbnailUrl, shareRevision, 
     noticeTimer.current = setTimeout(() => setMessage(''), 3500);
   }
   async function copy() {
-    try { await copyText(url); notify('청첩장 링크를 복사했어요.'); }
+    try { await copyText(weddingPreviewUrl(url).href); notify('청첩장 링크를 복사했어요.'); }
     catch { notify('복사하지 못했어요. 아래 주소를 길게 눌러 복사해 주세요.'); setOpen(true); }
   }
   const cardCopy = weddingShareCopy(names);
   async function share() {
     if (!navigator.share) { await copy(); return; }
-    try { await navigator.share({ title: cardCopy.title, text: cardCopy.description, url }); }
+    try { await navigator.share({ title: cardCopy.title, text: cardCopy.description, url: weddingPreviewUrl(url).href }); }
     catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) await copy();
     }
@@ -88,12 +88,12 @@ export default function InvitationSharing({ names, thumbnailUrl, shareRevision, 
         return;
       } catch { /* The public link can still be sent when a card is unavailable. */ }
     }
-    const previewLink = new URL(url);
+    const previewLink = revision === 'preparing' ? new URL(url) : weddingPreviewUrl(url);
     if (revision) previewLink.searchParams.set('v', revision);
     if (navigator.share) {
       try {
         notify('공유창에서 카카오톡을 선택해 주세요.');
-        await navigator.share(variant === 'admin' ? { title: '모바일 청첩장', url: previewLink.href } : { title: cardCopy.title, text: cardCopy.description, url });
+        await navigator.share(variant === 'admin' ? { title: '모바일 청첩장', url: previewLink.href } : { title: cardCopy.title, text: cardCopy.description, url: previewLink.href });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;

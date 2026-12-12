@@ -1,3 +1,4 @@
+import { weddingPreviewUrl } from '../../src/lib/wedding-share-copy';
 import { expect, test } from './helpers';
 
 test('clipboard fallback can copy from a native QR dialog', async ({ page, context }) => {
@@ -14,7 +15,7 @@ test('clipboard fallback can copy from a native QR dialog', async ({ page, conte
   });
   await dialog.getByRole('button', { name: '링크 복사', exact: true }).click();
   await expect(dialog.getByRole('status')).toContainText('링크를 복사했어요');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://hyunbum-juyoung.pages.dev/');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(weddingPreviewUrl('https://hyunbum-juyoung.pages.dev/').href);
   await expect(dialog.getByRole('button', { name: '링크 복사', exact: true })).toBeFocused();
 });
 

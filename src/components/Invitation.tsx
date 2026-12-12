@@ -306,7 +306,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
     <InvitationFontProvider font={design.font} buttonShape={design.buttonShape}>
     <main className={`invitation invite-template--${design.template}${preview ? ' invitation--preview' : ''}`} data-theme={data.theme} data-template={design.template} data-cover-layout={design.coverLayout} data-font={design.font} data-invitation-font={design.font} data-background={design.background} data-font-size={design.fontSize} data-photo-shape={design.photoShape} data-decoration={design.showDecoration} data-line-spacing={design.lineSpacing} data-letter-spacing={design.letterSpacing} data-section-spacing={design.sectionSpacing} data-body-alignment={design.bodyAlignment} data-button-shape={design.buttonShape} data-gallery-gap={design.galleryGap} style={style} ref={root}>
       {showPreviewNote && <div className="app-preview-note">디자인 미리보기 · 사진과 예식 정보를 채워 주세요.</div>}
-      <InvitationOpening enabled={features.opening.enabled} illustrationUrl={features.opening.illustrationUrl} coverRoot={root} groomName={data.groom.name} brideName={data.bride.name} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} backgroundColor={palette.background} preview={preview} />
+      <InvitationOpening enabled={features.opening.enabled} illustrationUrl={features.opening.illustrationUrl} groomName={data.groom.name} brideName={data.bride.name} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} backgroundColor={palette.background} preview={preview} />
       <div className="invite-sheet">
         <MusicPlayer settings={features.music} preview={preview} />
         <section className="invite-hero" aria-labelledby="wedding-title">

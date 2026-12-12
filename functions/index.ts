@@ -1,5 +1,6 @@
 import { publicSupabaseConfig } from '../src/lib/public-config';
 import { getShareThumbnailUrl } from '../src/lib/share-thumbnail';
+import { weddingPreviewUrl, weddingShareRevision } from '../src/lib/wedding-share-copy';
 import { resolvePublicSiteUrl } from '../src/lib/site-url';
 
 interface Bindings {
@@ -47,7 +48,11 @@ export async function onRequest({ request, env }: { request: Request; env: Bindi
   if (request.method === 'HEAD') return new Response(null, { headers });
 
   const escaped = image.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  const html = (await shell.text()).replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*(")/g,
+  let html = (await shell.text()).replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*(")/g,
     (_, start, end) => start + escaped + end);
+  if (new URL(request.url).searchParams.get('og') === weddingShareRevision) {
+    html = html.replace(/(<meta property="og:url" content=")[^"]*(")/,
+      (_, start, end) => start + weddingPreviewUrl(siteUrl).href + end);
+  }
   return new Response(html, { headers });
 }

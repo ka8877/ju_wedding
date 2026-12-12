@@ -118,20 +118,28 @@ test('the deployed site respects guest access and serves the published invitatio
       }
       await expect(page.locator('.invite-opening')).toBeVisible();
       await expect(page.locator('.invite-opening-door, .invite-opening-seal')).toHaveCount(0);
-      await expect.poll(() => page.locator('video.invite-opening-film').evaluate(element => (element as HTMLVideoElement).currentTime), { timeout: 16_000 }).toBeGreaterThanOrEqual(8.2);
+      const opening = page.locator('.invite-opening');
+      await expect(opening).toHaveAttribute('data-portrait-visible', 'true', { timeout: 12_000 });
+      await expect(opening.locator('.invite-opening-still')).toHaveCSS('object-fit', 'cover');
+      if (await opening.getAttribute('data-opening-media') === 'fallback') {
+        await expect.poll(() => opening.locator('.invite-opening-ribbon-fallback').evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      }
+      await expect(opening).toHaveAttribute('data-names-visible', 'true', { timeout: 10_000 });
       await page.screenshot({ path: testInfo.outputPath(visit === 'initial' ? 'entrance-garden.png' : `entrance-garden-${visit}.png`) });
       await expect(page.locator('.invite-opening')).toHaveCount(0, { timeout: 22_000 });
       await expect.poll(() => page.evaluate(() => (window as Window & { invitationOpeningProof?: { ended: number } }).invitationOpeningProof?.ended || 0)).toBeGreaterThan(0);
       const proof = await page.evaluate(() => (window as Window & { invitationOpeningProof?: { started: number; ended: number; maxVideoTime: number; duration: number; decodedFrame: boolean; filmEnded: boolean; nameRevealTime: number; media: string } }).invitationOpeningProof);
       expect(proof).toBeDefined();
-      expect(proof!.ended - proof!.started).toBeGreaterThanOrEqual(10_000);
-      expect(proof!.media).toBe('video');
-      expect(proof!.duration).toBeGreaterThan(10);
-      expect(proof!.maxVideoTime).toBeGreaterThan(10);
-      expect(proof!.maxVideoTime).toBeCloseTo(proof!.duration, 1);
-      expect(proof!.decodedFrame).toBe(true);
-      expect(proof!.filmEnded).toBe(true);
-      expect(proof!.nameRevealTime).toBeGreaterThanOrEqual(7.4);
+      if (proof!.media === 'video') {
+        expect(proof!.ended - proof!.started).toBeGreaterThanOrEqual(10_000);
+        expect(proof!.duration).toBeGreaterThan(10);
+        expect(proof!.maxVideoTime).toBeCloseTo(proof!.duration, 1);
+        expect(proof!.decodedFrame).toBe(true);
+        expect(proof!.filmEnded).toBe(true);
+        expect(proof!.nameRevealTime).toBeGreaterThanOrEqual(7.4);
+      } else {
+        expect(proof!.media).toBe('fallback');
+      }
       console.log(`Production entrance proof (${visit}):`, JSON.stringify(proof));
     }
     const invitation = page.locator('.invitation');

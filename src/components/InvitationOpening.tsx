@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, RefObject } from 'react';
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight } from 'lucide-react';
 import type { FontId } from '../lib/types';
@@ -12,7 +12,6 @@ interface InvitationOpeningProps {
   brideName: string;
   backgroundColor: string;
   illustrationUrl?: string;
-  coverRoot?: RefObject<HTMLElement | null>;
   sessionKey: string;
   preview?: boolean;
   previewRequest?: number;
@@ -24,11 +23,12 @@ type OpeningPhase = 'closed' | 'ready' | 'holding' | 'opening' | 'leaving';
 const entranceFilm = `${import.meta.env.BASE_URL}garden-entrance.mp4`;
 const entranceIllustration = `${import.meta.env.BASE_URL}wedding-entrance-illustration.webp`;
 const petals = [
-  [7, 10, 0, 27, 0], [21, 13, .65, -33, 1], [34, 8, 1.15, 35, 0],
-  [47, 12, .3, -26, 1], [63, 9, .95, 30, 0], [76, 14, .18, -37, 1],
-  [89, 8, 1.7, -21, 0], [16, 9, 2.3, 34, 1], [54, 14, 2.5, 46, 0],
-  [82, 11, 2.65, -42, 1], [28, 8, 3.1, 27, 0], [69, 11, 3.35, -22, 0],
+  [7, 10, 0, 27], [21, 13, .65, -33], [34, 8, 1.15, 35],
+  [47, 12, .3, -26], [63, 9, .95, 30], [76, 14, .18, -37],
+  [89, 8, 1.7, -21], [16, 9, 2.3, 34], [54, 14, 2.5, 46],
+  [82, 11, 2.65, -42], [28, 8, 3.1, 27], [69, 11, 3.35, -22],
 ];
+const ribbonFallback = `${import.meta.env.BASE_URL}ribbon-untying.webp`;
 const entrancePoster = `${import.meta.env.BASE_URL}garden-entrance-poster.jpg`;
 
 function isSectionLink() {
@@ -36,10 +36,11 @@ function isSectionLink() {
 }
 
 /** The ribbon film gives way to a still portrait with falling petals. */
-export default function InvitationOpening({ enabled, groomName, brideName, backgroundColor, illustrationUrl, coverRoot, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
+export default function InvitationOpening({ enabled, groomName, brideName, backgroundColor, illustrationUrl, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
   const invitationFont = useInvitationFont();
   const [phase, setPhase] = useState<OpeningPhase>('closed');
   const [fallback, setFallback] = useState(false);
+  const [ribbonReady, setRibbonReady] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const film = useRef<HTMLVideoElement>(null);
@@ -52,30 +53,11 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
   const replay = previewRequest > 0;
   const openingIdentity = replay ? `${sessionKey}:preview:${previewRequest}` : sessionKey;
   const visible = phase !== 'closed';
-  const portraitVisible = fallback || elapsed >= 3.2 || phase === 'leaving';
+  const portraitVisible = (fallback && phase === 'opening') || elapsed >= 2.85 || phase === 'leaving';
   const [artSource, setArtSource] = useState(illustrationUrl || entranceIllustration);
 
   useEffect(() => setArtSource(illustrationUrl || entranceIllustration), [illustrationUrl]);
 
-  useLayoutEffect(() => {
-    if (!visible) return;
-    const target = coverRoot?.current?.querySelector('.invite-cover-image');
-    const panel = dialog.current;
-    if (!target || !panel) return;
-    const fit = () => {
-      const { width, height } = target.getBoundingClientRect();
-      if (width > 0 && height > 0) {
-        panel.style.setProperty('--entrance-photo-width', `${width}px`);
-        panel.style.setProperty('--entrance-photo-height', `${height}px`);
-      }
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [visible, coverRoot]);
-  // Keep the selected entrance film on ordinary visits even when the browser
-  // requests reduced motion. Skip and reduced CSS transitions remain available.
   const still = fallback;
 
   const complete = useCallback(() => {
@@ -102,7 +84,7 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
     // reopen it, and old once-per-tab flags must not silently skip the film.
     completedKey.current = '';
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setFallback(false); setElapsed(0); setPhase('ready');
+    setFallback(false); setRibbonReady(false); setElapsed(0); setPhase('ready');
   }, [enabled, preview, replay, previewRequest, sessionKey]);
 
   useLayoutEffect(() => {
@@ -127,9 +109,9 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
     if (still) { setPhase('holding'); return; }
     const video = film.current;
     if (!video) return;
-    const ready = () => setPhase('holding');
+    const ready = () => setPhase('opening');
     const failed = () => { setFallback(true); setPhase('holding'); };
-    const timeout = window.setTimeout(failed, 8000);
+    const timeout = window.setTimeout(failed, 1600);
     video.addEventListener('loadeddata', ready, { once: true });
     video.addEventListener('error', failed, { once: true });
     if (video.readyState >= 2) ready();
@@ -138,13 +120,17 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
 
   useEffect(() => {
     if (phase !== 'holding') return;
-    const timer = window.setTimeout(() => setPhase(still ? 'leaving' : 'opening'), still ? 2200 : 400);
+    // Wait for the ribbon frames before fading into the illustration.
+    const timer = window.setTimeout(() => setPhase('opening'), ribbonReady ? 2900 : 1300);
     return () => clearTimeout(timer);
-  }, [phase, still]);
+  }, [phase, ribbonReady]);
 
   useEffect(() => {
     if (phase !== 'opening') return;
-    if (still) { setPhase('holding'); return; }
+    if (still) {
+      const timer = window.setTimeout(() => setPhase('leaving'), 4800);
+      return () => clearTimeout(timer);
+    }
     const video = film.current;
     if (!video) return;
     let cancelled = false;
@@ -155,7 +141,7 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
     let lastProgress = performance.now();
     const watchdog = window.setInterval(() => {
       if (video.currentTime > lastTime) { lastTime = video.currentTime; lastProgress = performance.now(); }
-      if (performance.now() - lastProgress >= 8000) { setFallback(true); setPhase('holding'); }
+      if (performance.now() - lastProgress >= (video.currentTime < 0.65 ? 1600 : 8000)) { setFallback(true); setPhase('holding'); }
     }, 500);
     const ceiling = window.setTimeout(() => setPhase('leaving'), 30_000);
     return () => { cancelled = true; clearInterval(watchdog); clearTimeout(ceiling); video.pause(); };
@@ -176,12 +162,12 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
     data-opening-state={phase} data-motion="full"
     data-opening-media={still ? 'fallback' : 'video'}
     data-portrait-visible={portraitVisible}
-    data-names-visible={still || elapsed >= 7.4 || phase === 'leaving'}
+    data-names-visible={(still && portraitVisible) || elapsed >= 7.4 || phase === 'leaving'}
     data-opening-preview={replay || undefined}
     ref={dialog} aria-labelledby={titleId} aria-describedby={descriptionId}
     onCancel={event => { event.preventDefault(); complete(); }}
   >
-    <div className="invite-opening-stage">
+    <div className="invite-opening-stage" style={{ backgroundImage: `url("${entrancePoster}")` }}>
       {!still && <video
         ref={film} className="invite-opening-film" src={entranceFilm} poster={entrancePoster}
         muted playsInline preload="auto" aria-hidden="true" disablePictureInPicture disableRemotePlayback
@@ -189,13 +175,14 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
         onEnded={() => setPhase('leaving')}
         onError={() => { setFallback(true); setPhase('holding'); }}
       />}
+      {still && <img className="invite-opening-ribbon-fallback" src={ribbonFallback} alt="" aria-hidden="true"
+        onLoad={() => setRibbonReady(true)} onError={() => setPhase(current => current === 'holding' ? 'opening' : current)} />}
       <div className="invite-opening-portrait" aria-hidden="true">
         <img className="invite-opening-still" src={artSource} alt="" onError={() => setArtSource(entranceIllustration)} />
         {portraitVisible && <div className="invite-opening-petals">
-          {petals.map(([left, size, delay, drift, tint], index) => <i key={index} style={{
+          {petals.map(([left, size, delay, drift], index) => <i key={index} style={{
             '--petal-left': `${left}%`, '--petal-size': `${size}px`, '--petal-delay': `${delay}s`,
             '--petal-drift': `${drift}px`, '--petal-duration': `${4 + index % 4 * .4}s`,
-            '--petal-color': tint ? '#eeb6b5' : '#fffdf5',
           } as CSSProperties} />)}
         </div>}
       </div>
