@@ -29,10 +29,12 @@ describe('invitation arrival and cover preferences', () => {
     data.design.coverLayout = 'theme';
     data.guestFeatures.music.trackId = 'garden-party';
     data.guestFeatures.opening.enabled = false;
+    data.guestFeatures.opening.illustrationUrl = 'https://example.test/entrance.webp';
     const restored = normalizeWedding(JSON.parse(JSON.stringify(data)));
     expect(sameWeddingContent(restored, data)).toBe(true);
     expect(restored.coverPhoto).toBe(data.coverPhoto);
     expect(restored.guestFeatures.opening.enabled).toBe(false);
+    expect(restored.guestFeatures.opening.illustrationUrl).toBe(data.guestFeatures.opening.illustrationUrl);
   });
 
   it.each([

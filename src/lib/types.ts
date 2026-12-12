@@ -31,7 +31,7 @@ export type BackgroundId = 'plain' | 'paper' | 'linen' | 'watercolor' | 'petals'
 export type SectionId = 'invitation' | 'calendar' | 'gallery' | 'rsvp' | 'snap' | 'location' | 'accounts' | 'blessing';
 export interface WeddingGuestFeatures {
   music: { enabled: boolean; source: 'builtin' | 'url'; trackId: BuiltinMusicTrackId; url: string; volume: number; };
-  opening: { enabled: boolean; };
+  opening: { enabled: boolean; illustrationUrl: string; };
   gallery: { collapsedRows: number; };
   rsvp: { enabled: boolean; title: string; groomMessage: string; brideMessage: string; note: string; };
   snap: { enabled: boolean; title: string; openDate: string; message: string; };

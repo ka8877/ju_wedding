@@ -100,6 +100,11 @@ test('a root visit plays the full garden entrance and a fresh reload plays it ag
   expect(await film.evaluate(element => (element as HTMLVideoElement).readyState)).toBeGreaterThanOrEqual(2);
   expect(await copy.evaluate(element => Number(getComputedStyle(element).opacity))).toBeLessThan(.1);
   await expect.poll(() => film.evaluate(element => (element as HTMLVideoElement).currentTime), { timeout: 12000 }).toBeGreaterThan(7.5);
+  await expect(entrance).toHaveAttribute('data-portrait-visible', 'true');
+  await expect(entrance.locator('.invite-opening-petals i').first()).toHaveCSS('animation-name', 'invite-petal-fall');
+  const portraitHeight = await entrance.locator('.invite-opening-portrait').evaluate(element => element.clientHeight);
+  const coverHeight = await page.locator('.invite-cover-image').evaluate(element => element.clientHeight);
+  expect(Math.abs(portraitHeight - coverHeight)).toBeLessThanOrEqual(2);
   await expect.poll(() => copy.evaluate(element => Number(getComputedStyle(element).opacity))).toBeGreaterThan(.5);
   await page.screenshot({ path: testInfo.outputPath('garden-entrance-names.png') });
   await expect(entrance).toHaveCount(0, { timeout: 8000 });
@@ -333,10 +338,13 @@ test('the editor can replay the garden film without changing guest session histo
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#/admin');
   await page.getByRole('button', { name: '추가 기능', exact: true }).click();
+  await page.getByLabel('입장 일러스트', { exact: true }).setInputFiles('public/wedding-entrance-illustration.webp');
+  await expect(page.getByRole('button', { name: '기본 일러스트로 복원' })).toBeEnabled();
   const preview = page.getByRole('button', { name: /^(?:입장 영상|입장 효과|문 열림 효과) 미리보기$/ });
   const entrance = page.locator('.invite-opening');
   await preview.click();
   await expect(entrance).toHaveAttribute('data-opening-preview', 'true');
+  await expect(entrance.locator('.invite-opening-still')).toHaveAttribute('src', /^data:image\/webp;base64,/);
   await expect(entrance).toHaveAttribute('data-motion', 'full');
   await entrance.getByRole('button', { name: '건너뛰기', exact: true }).click();
   await expect(entrance).toHaveCount(0, { timeout: 500 });

@@ -47,7 +47,7 @@ export default function BackupTools({ data, onChange, onUpload, mode, disabled =
     setBusy(true); onBusyChange?.(true);
     try {
       if (mode === 'cloud') {
-        const images = [next.coverPhoto, next.guestFeatures.sharing.thumbnailUrl, ...next.photos.map(p => p.url)].filter(u => u.startsWith('data:image/'));
+        const images = [next.coverPhoto, next.guestFeatures.sharing.thumbnailUrl, next.guestFeatures.opening.illustrationUrl, ...next.photos.map(p => p.url)].filter(u => u.startsWith('data:image/'));
         const urls = [...new Set(images)];
         const moved = new Map<string, string>();
         for (const [index, image] of urls.entries()) {
@@ -60,7 +60,14 @@ export default function BackupTools({ data, onChange, onUpload, mode, disabled =
         next = {
           ...next,
           coverPhoto: moved.get(next.coverPhoto) ?? next.coverPhoto,
-          guestFeatures: { ...next.guestFeatures, sharing: { ...sharing, thumbnailUrl: moved.get(sharing.thumbnailUrl) ?? sharing.thumbnailUrl } },
+          guestFeatures: {
+            ...next.guestFeatures,
+            sharing: { ...sharing, thumbnailUrl: moved.get(sharing.thumbnailUrl) ?? sharing.thumbnailUrl },
+            opening: {
+              ...next.guestFeatures.opening,
+              illustrationUrl: moved.get(next.guestFeatures.opening.illustrationUrl) ?? next.guestFeatures.opening.illustrationUrl,
+            },
+          },
           photos: next.photos.map(p => ({ ...p, url: moved.get(p.url) ?? p.url })),
         };
       }
