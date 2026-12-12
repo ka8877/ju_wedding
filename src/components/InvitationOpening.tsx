@@ -9,7 +9,6 @@ interface InvitationOpeningProps {
   enabled: boolean;
   groomName: string;
   brideName: string;
-  imageUrl: string;
   backgroundColor: string;
   sessionKey: string;
   preview?: boolean;
@@ -20,6 +19,7 @@ interface InvitationOpeningProps {
 
 type OpeningPhase = 'closed' | 'ready' | 'holding' | 'opening' | 'leaving';
 const entranceFilm = `${import.meta.env.BASE_URL}garden-entrance.mp4`;
+const entranceIllustration = `${import.meta.env.BASE_URL}wedding-entrance-illustration.webp`;
 const entrancePoster = `${import.meta.env.BASE_URL}garden-entrance-poster.jpg`;
 
 function isSectionLink() {
@@ -27,7 +27,7 @@ function isSectionLink() {
 }
 
 /** A muted garden film, with a bounded still-image alternative and immediate skip. */
-export default function InvitationOpening({ enabled, groomName, brideName, imageUrl, backgroundColor, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
+export default function InvitationOpening({ enabled, groomName, brideName, backgroundColor, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
   const invitationFont = useInvitationFont();
   const [phase, setPhase] = useState<OpeningPhase>('closed');
   const [fallback, setFallback] = useState(false);
@@ -150,7 +150,7 @@ export default function InvitationOpening({ enabled, groomName, brideName, image
     onCancel={event => { event.preventDefault(); complete(); }}
   >
     <div className="invite-opening-stage">
-      {still ? <img className="invite-opening-still" src={imageUrl} alt="" aria-hidden="true" /> : <video
+      {still ? <img className="invite-opening-still" src={entranceIllustration} alt="" aria-hidden="true" /> : <video
         ref={film} className="invite-opening-film" src={entranceFilm} poster={entrancePoster}
         muted playsInline preload="auto" aria-hidden="true" disablePictureInPicture disableRemotePlayback
         onTimeUpdate={event => setElapsed(event.currentTarget.currentTime)}
@@ -161,7 +161,7 @@ export default function InvitationOpening({ enabled, groomName, brideName, image
         {replay && <p className="invite-opening-preview-label">정원 입장 미리보기</p>}
         <h2 id={titleId}><span>{groomName || '신랑'}</span><small>그리고</small><span>{brideName || '신부'}</span></h2>
       </div>
-      <p className="invite-opening-description" id={descriptionId}>정원의 문을 지나, 두 사람의 새로운 시작에 초대합니다.</p>
+      <p className="invite-opening-description" id={descriptionId}>리본을 풀어 두 사람의 새로운 시작에 초대합니다.</p>
       <button className="invite-opening-skip" type="button" autoFocus onClick={complete}>건너뛰기<ArrowRight size={13} strokeWidth={1.3} aria-hidden="true" /></button>
     </div>
   </dialog>, document.body);

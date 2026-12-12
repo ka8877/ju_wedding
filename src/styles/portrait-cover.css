@@ -25,8 +25,8 @@
 }
 
 .invite-portrait-heading, .invite-portrait-details { flex: none; }
-.invite-portrait-heading { display: grid; justify-items: center; gap: 2px; }
-.invite-cover-date { font-size: clamp(22px, 5.8cqw, 30px); line-height: 1.15; letter-spacing: .035em; }
+.invite-portrait-heading { display: grid; justify-items: center; gap: 6px; }
+.invite-cover-date { font-size: clamp(22px, 5.8cqw, 30px); line-height: 1.15; font-weight: 700; letter-spacing: .035em; }
 .invite-cover-weekday { font-size: clamp(11px, 3.3cqw, 15px); line-height: 1.2; letter-spacing: .17em; }
 
 .invitation .invite-portrait-details .invite-korean-names {

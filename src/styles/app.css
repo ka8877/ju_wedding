@@ -20,3 +20,9 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
 
 .invitation-preparing, .app-loading--guest, .app-loading--guest h1 { font-family: var(--invite-bilingual-font); }
+
+/* The second and fifth rows make room for two larger square photographs. */
+.wedding-mosaic-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.wedding-mosaic-grid > * { grid-column: span 2; }
+.wedding-mosaic-grid > :nth-child(n+4):nth-child(-n+5),
+.wedding-mosaic-grid > :nth-child(n+12):nth-child(-n+13) { grid-column: span 3; }
