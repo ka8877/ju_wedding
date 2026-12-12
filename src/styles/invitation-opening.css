@@ -32,7 +32,7 @@
   48% { transform: translate3d(calc(var(--petal-drift) * -.4), 55cqh, 0) rotate(120deg) rotateY(40deg); }
   100% { opacity: 0; transform: translate3d(var(--petal-drift), calc(100cqh + 26px), 0) rotate(285deg) rotateY(165deg); }
 }
-.invite-opening-copy { position: absolute; bottom: max(54px, calc(50% - var(--entrance-photo-height, 70dvh) / 2 - 44px)); left: 18px; right: 18px; text-align: center; opacity: 0; transition: opacity 900ms ease; pointer-events: none; text-shadow: 0 1px 15px #fffdeb9c; }
+.invite-opening-copy { position: absolute; top: max(10px, calc(50% - var(--entrance-photo-height, 70dvh) / 2 - 53px)); left: 18px; right: 18px; text-align: center; opacity: 0; transition: opacity 900ms ease; pointer-events: none; text-shadow: 0 1px 15px #fffdeb9c; }
 .invite-opening[data-names-visible='true'] .invite-opening-copy { opacity: 1; }
 .invite-opening-copy h2 { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 7px; margin: 0; font-size: clamp(18px, 6.2cqw, 29px); line-height: 1.7; font-weight: 400; letter-spacing: .12em; }
 .invite-opening-copy h2 span { max-width: 100%; overflow-wrap: anywhere; }
