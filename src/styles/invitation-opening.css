@@ -5,9 +5,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .invite-opening::backdrop { background: transparent; }
-/* The film is 750 x 1624, the same portrait composition as the reference.
-   Contain it on wide/short screens instead of cropping the gate or the couple. */
-.invite-opening-stage { position: relative; width: min(100%, 46.1823dvh); height: 100%; margin: 0 auto; overflow: hidden; container-type: inline-size; }
+/* Match the portrait film on wide screens so the whole composition is visible. */
+.invite-opening-stage { position: relative; width: min(100%, 46.1538dvh); height: 100%; margin: 0 auto; overflow: hidden; container-type: inline-size; }
 .invite-opening-film, .invite-opening-still { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; object-fit: cover; }
 .invite-opening-still { object-position: center 65%; }
 .invite-opening-copy { position: absolute; top: 27%; left: 18px; right: 18px; text-align: center; opacity: 0; transition: opacity 900ms ease; pointer-events: none; text-shadow: 0 1px 15px #fffdeb9c; }

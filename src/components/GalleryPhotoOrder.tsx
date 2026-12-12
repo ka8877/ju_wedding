@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { closestCenter, DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { closestCenter, DndContext, DragOverlay, KeyboardSensor, pointerWithin, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
@@ -17,7 +17,7 @@ interface PhotoCardProps {
 }
 
 function PhotoCard({ photo, index, count, disabled, onMove, onRemove, onCaption }: PhotoCardProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, isOver } = useSortable({
     id: photo.id,
     disabled: disabled || count < 2,
   });
@@ -25,7 +25,7 @@ function PhotoCard({ photo, index, count, disabled, onMove, onRemove, onCaption 
 
   return <div
     ref={setNodeRef}
-    className={`editor-photo-card${isDragging ? ' editor-photo-card--dragging' : ''}`}
+    className={`editor-photo-card${isDragging ? ' editor-photo-card--dragging' : ''}${isOver && !isDragging ? ' editor-photo-card--over' : ''}`}
     style={{ transform: CSS.Transform.toString(transform), transition }}
   >
     <div className="editor-photo-thumbnail">
@@ -69,7 +69,7 @@ export default function GalleryPhotoOrder({ photos, disabled, onChange }: { phot
   return <DndContext
     id={id}
     sensors={sensors}
-    collisionDetection={closestCenter}
+    collisionDetection={args => args.pointerCoordinates ? pointerWithin(args) : closestCenter(args)}
     onDragStart={({ active }) => setDraggedId(String(active.id))}
     onDragCancel={() => setDraggedId(null)}
     onDragEnd={({ active, over }) => {
@@ -88,7 +88,7 @@ export default function GalleryPhotoOrder({ photos, disabled, onChange }: { phot
   >
     {photos.length > 1 && <p className="editor-photo-order-hint">사진 위 손잡이를 끌어 순서를 바꿀 수 있어요.</p>}
     <SortableContext items={photos.map(photo => photo.id)} strategy={rectSortingStrategy}>
-      <div className="editor-photo-grid">
+      <div className="editor-photo-grid wedding-mosaic-grid">
         {photos.map((photo, index) => <PhotoCard
           key={photo.id}
           photo={photo}

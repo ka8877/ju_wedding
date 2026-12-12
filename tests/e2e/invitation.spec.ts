@@ -27,7 +27,7 @@ test('admins can drag photos on mobile and desktop and save the new order', asyn
   await page.getByRole('button', { name: '사진', exact: true }).click();
 
   const grid = page.locator('.editor-photo-grid');
-  await expect(grid).toHaveCSS('grid-template-columns', /^([\d.]+px ){2}[\d.]+px$/);
+  await expect(grid).toHaveCSS('grid-template-columns', /^([\d.]+px ){5}[\d.]+px$/);
   const captions = grid.getByRole('textbox');
   const order = () => captions.evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
   const handle = (number: number) => grid.getByRole('button', { name: `${number}번 사진 끌어서 이동`, exact: true });
@@ -51,6 +51,7 @@ test('admins can drag photos on mobile and desktop and save the new order', asyn
       const y = Math.round(from.y + (to.y - from.y) * progress);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
     }
+    await expect(grid.locator('.editor-photo-card--over input')).toHaveValue('노을');
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } finally { await touch.detach(); }
   await expect.poll(order).toEqual(['예식장', '산책', '노을', '정원']);

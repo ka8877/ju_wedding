@@ -75,7 +75,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
   const galleryColumns = design.galleryLayout === 'mosaic' ? 3 : 2;
   const galleryLimit = collapsedRows === 0 || design.galleryLayout === 'film'
     ? data.photos.length
-    : collapsedRows * galleryColumns - (design.galleryLayout === 'mosaic' && collapsedRows >= 2 ? 1 : 0);
+    : collapsedRows * galleryColumns - (design.galleryLayout === 'mosaic' ? Number(collapsedRows >= 2) + Number(collapsedRows >= 5) : 0);
   const galleryPhotos = galleryExpanded ? data.photos : data.photos.slice(0, galleryLimit);
 
   useEffect(() => {
@@ -237,7 +237,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
         <span className="invite-section-label" lang="en">GALLERY</span>
         <h2>{design.sectionTitles.gallery}</h2>
         {data.photos.length > 0 ? <>
-          <div id={galleryId} className={`invite-gallery invite-gallery--${design.galleryLayout}`}>
+          <div id={galleryId} className={`invite-gallery invite-gallery--${design.galleryLayout}${design.galleryLayout === 'mosaic' ? ' wedding-mosaic-grid' : ''}`}>
             {galleryPhotos.map((photo, index) => (
               <button className="invite-gallery-item" type="button" key={photo.id}
                 onClick={event => { event.currentTarget.focus({ preventScroll: true }); setLightbox(index); }}
@@ -306,7 +306,7 @@ export default function Invitation({ data, preview = false, showPreviewNote = fa
     <InvitationFontProvider font={design.font} buttonShape={design.buttonShape}>
     <main className={`invitation invite-template--${design.template}${preview ? ' invitation--preview' : ''}`} data-theme={data.theme} data-template={design.template} data-cover-layout={design.coverLayout} data-font={design.font} data-invitation-font={design.font} data-background={design.background} data-font-size={design.fontSize} data-photo-shape={design.photoShape} data-decoration={design.showDecoration} data-line-spacing={design.lineSpacing} data-letter-spacing={design.letterSpacing} data-section-spacing={design.sectionSpacing} data-body-alignment={design.bodyAlignment} data-button-shape={design.buttonShape} data-gallery-gap={design.galleryGap} style={style} ref={root}>
       {showPreviewNote && <div className="app-preview-note">디자인 미리보기 · 사진과 예식 정보를 채워 주세요.</div>}
-      <InvitationOpening enabled={features.opening.enabled} groomName={data.groom.name} brideName={data.bride.name} imageUrl={`${import.meta.env.BASE_URL}garden-wedding.webp`} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} backgroundColor={palette.background} preview={preview} />
+      <InvitationOpening enabled={features.opening.enabled} groomName={data.groom.name} brideName={data.bride.name} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} backgroundColor={palette.background} preview={preview} />
       <div className="invite-sheet">
         <MusicPlayer settings={features.music} preview={preview} />
         <section className="invite-hero" aria-labelledby="wedding-title">

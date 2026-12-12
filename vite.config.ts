@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { weddingShareDescription, weddingShareTitle } from './src/lib/wedding-share-copy';
 import { resolvePublicSiteUrl } from './src/lib/site-url';
 
 export default defineConfig(({ mode }) => {
@@ -21,7 +22,11 @@ export default defineConfig(({ mode }) => {
       name: 'invitation-sharing-metadata',
       transformIndexHtml: {
         order: 'pre',
-        handler: html => html.replaceAll('__PUBLIC_SITE_URL__', htmlAttribute(publicSiteUrl)).replaceAll('__PUBLIC_SHARE_IMAGE_URL__', htmlAttribute(shareImageUrl)),
+        handler: html => html
+          .replaceAll('__PUBLIC_SITE_URL__', htmlAttribute(publicSiteUrl))
+          .replaceAll('__PUBLIC_SHARE_IMAGE_URL__', htmlAttribute(shareImageUrl))
+          .replaceAll('__PUBLIC_SHARE_TITLE__', htmlAttribute(weddingShareTitle))
+          .replaceAll('__PUBLIC_SHARE_DESCRIPTION__', htmlAttribute(weddingShareDescription)),
       },
     }],
     define: { 'import.meta.env.VITE_PUBLIC_SITE_URL': JSON.stringify(publicSiteUrl) },

@@ -6,6 +6,7 @@ import { useInvitationButtonShape, useInvitationFont } from './InvitationFont';
 import { Check, Copy, Download, ExternalLink, Heart, LoaderCircle, MessageCircle, QrCode, Share2, X } from 'lucide-react';
 import { invitationQr, invitationQrSize, invitationUrl } from '../lib/sharing';
 import { copyText } from '../lib/utils';
+import { weddingShareCopy } from '../lib/wedding-share-copy';
 import { getShareThumbnailUrl } from '../lib/share-thumbnail';
 import { loadPublic } from '../lib/storage';
 import { loadKakaoSdk, shareKakaoInvitation } from '../lib/kakao-sharing';
@@ -60,9 +61,10 @@ export default function InvitationSharing({ names, thumbnailUrl, shareRevision, 
     try { await copyText(url); notify('청첩장 링크를 복사했어요.'); }
     catch { notify('복사하지 못했어요. 아래 주소를 길게 눌러 복사해 주세요.'); setOpen(true); }
   }
+  const cardCopy = weddingShareCopy(names);
   async function share() {
     if (!navigator.share) { await copy(); return; }
-    try { await navigator.share({ title: `${names}의 결혼식`, text: '소중한 당신을 초대합니다.', url }); }
+    try { await navigator.share({ title: cardCopy.title, text: cardCopy.description, url }); }
     catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) await copy();
     }
@@ -91,7 +93,7 @@ export default function InvitationSharing({ names, thumbnailUrl, shareRevision, 
     if (navigator.share) {
       try {
         notify('공유창에서 카카오톡을 선택해 주세요.');
-        await navigator.share(variant === 'admin' ? { title: '모바일 청첩장', url: previewLink.href } : { title: `${names}의 결혼식`, text: '소중한 당신을 초대합니다.', url });
+        await navigator.share(variant === 'admin' ? { title: '모바일 청첩장', url: previewLink.href } : { title: cardCopy.title, text: cardCopy.description, url });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;

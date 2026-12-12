@@ -685,7 +685,7 @@ test('admin Kakao shares use the current published photo and exclude the draft w
   const send = page.getByRole('button', { name: '카카오톡으로 공유', exact: true });
   await send.click();
   const card = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('sdk') || '{}').content);
-  await expect.poll(card).toMatchObject({ imageUrl: published.guestFeatures.sharing.thumbnailUrl, title: `${published.groom.name} · ${published.bride.name}의 결혼식` });
+  await expect.poll(card).toMatchObject({ imageUrl: published.guestFeatures.sharing.thumbnailUrl, title: `${published.groom.name} ♡ ${published.bride.name} 결혼합니다.` });
   published.guestFeatures.sharing.thumbnailUrl = 'https://images.example.test/replacement.jpg';
   await send.click();
   await expect.poll(card).toMatchObject({ imageUrl: published.guestFeatures.sharing.thumbnailUrl });

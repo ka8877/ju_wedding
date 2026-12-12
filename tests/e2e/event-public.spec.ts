@@ -130,7 +130,12 @@ test('the collage shows three square tiles, then two larger squares and preserve
   const expand = page.getByRole('button', { name: '사진 더보기 (8장)', exact: true });
   await expand.click();
   await expect(photos).toHaveCount(16);
-  expect((await photos.nth(14).boundingBox())!.x).toBe((await photos.first().boundingBox())!.x);
+  const [first, fifthLeft, fifthRight, sixth] = await Promise.all([0, 11, 12, 13].map(index => photos.nth(index).boundingBox()));
+  expect(fifthLeft!.x).toBe(first!.x);
+  expect(fifthLeft!.y).toBe(fifthRight!.y);
+  expect(fifthLeft!.width).toBeGreaterThan(first!.width);
+  expect(Math.abs(fifthRight!.width - fifthRight!.height)).toBeLessThan(1);
+  expect(sixth!.y).toBeGreaterThan(fifthLeft!.y);
   await photos.nth(9).click();
   const lightbox = page.getByRole('dialog', { name: '웨딩 사진 크게 보기' });
   await expect(lightbox).toContainText('10 / 16');
