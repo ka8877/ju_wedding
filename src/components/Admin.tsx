@@ -155,7 +155,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
     update('guestFeatures', { ...data.guestFeatures, sharing: { ...data.guestFeatures.sharing, thumbnailUrl } });
   }
 
-  async function uploadPhotos(event: ChangeEvent<HTMLInputElement>, target: 'cover' | 'gallery' | 'share-thumbnail') {
+  async function uploadPhotos(event: ChangeEvent<HTMLInputElement>, target: 'cover' | 'gallery' | 'share-thumbnail' | 'opening') {
     const files = Array.from(event.target.files || []);
     event.target.value = '';
     if (!files.length || busy) return;
@@ -183,6 +183,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
       if (!urls.length) return;
       if (target === 'share-thumbnail') setThumbnail(urls[0]);
       else if (target === 'cover') update('coverPhoto', urls[0]);
+      else if (target === 'opening') update('guestFeatures', { ...data.guestFeatures, opening: { ...data.guestFeatures.opening, illustrationUrl: urls[0] } });
       else update('photos', [...data.photos, ...urls.map((url, i) => ({ id: crypto.randomUUID(), url, alt: `함께한 순간 ${data.photos.length + i + 1}` }))]);
     } finally { setUploading(false); }
   }
@@ -224,7 +225,7 @@ export default function Admin({ data, onChange, onSave, onPublish, onPause, gues
             </div></div>}
           {tab === 'accounts' && <div className="editor-panel"><SectionHeading eyebrow="04 / 계좌 안내" title="마음을 전하는 방법" description="필요한 계좌만 담아 주세요. 비워 두면 청첩장에 표시되지 않아요." /><div className="editor-account-tip"><Wallet size={19} /><p>공개 반영 전에 예금주와 계좌번호를 꼭 확인해 주세요.<br />입력한 계좌는 청첩장 방문자에게 공개됩니다.</p></div><div className="editor-accounts">{data.accounts.map((account, index) => <div className="editor-account-card" key={account.id}><div className="editor-inline-heading"><h3>계좌 {index + 1}</h3><button className="editor-text-button editor-delete" onClick={() => update('accounts', data.accounts.filter(item => item.id !== account.id))} aria-label={`계좌 ${index + 1} 삭제`}><Trash2 size={15} />삭제</button></div><div className="editor-field-grid"><Field label={`계좌 ${index + 1} 구분`}><select value={account.side} onChange={e => updateAccount(account.id, { side: e.target.value as Account['side'] })}><option value="groom">신랑측</option><option value="bride">신부측</option></select></Field><Field label={`계좌 ${index + 1} 은행`}><input value={account.bank} onChange={e => updateAccount(account.id, { bank: e.target.value })} placeholder="은행 이름" maxLength={30} /></Field><Field label={`계좌 ${index + 1} 예금주`}><input value={account.holder} onChange={e => updateAccount(account.id, { holder: e.target.value })} placeholder="예금주 성함" maxLength={30} /></Field><Field label={`계좌 ${index + 1} 계좌번호`}><input inputMode="numeric" value={account.number} onChange={e => updateAccount(account.id, { number: e.target.value })} placeholder="계좌번호 입력" maxLength={40} /></Field></div></div>)}</div><button className="editor-add-account" onClick={() => update('accounts', [...data.accounts, { id: crypto.randomUUID(), side: 'bride', bank: '', number: '', holder: '' }])} disabled={data.accounts.length >= 12}><Plus size={18} />계좌 추가하기</button>{data.accounts.length === 0 && <p className="editor-help">신랑·신부뿐 아니라 부모님 계좌도 함께 추가할 수 있어요.</p>}</div>}
           {tab === 'design' && <div className="editor-panel"><DesignEditor data={data} onChange={onChange} onPreview={openPreview} /><BackupTools data={data} onChange={onChange} onUpload={onUpload} mode={mode} disabled={busy} onBusyChange={setBackupBusy} /></div>}
-          {tab === 'options' && <div className="editor-panel"><EventOptionsEditor data={data} onChange={onChange} /></div>}
+          {tab === 'options' && <div className="editor-panel"><EventOptionsEditor data={data} onChange={onChange} onIllustration={event => void uploadPhotos(event, 'opening')} /></div>}
           {tab === 'guests' && <GuestManagement />}
           </fieldset>
           <InvitationSharing names={`${data.groom.name} · ${data.bride.name}`} variant="admin" shareRevision={guestAccessOpen ? lastSaved ?? undefined : 'preparing'} localPreview={mode === 'local'} font={data.design.font} buttonShape={data.design.buttonShape} kakaoJavascriptKey={data.guestFeatures.sharing.kakaoJavascriptKey}>

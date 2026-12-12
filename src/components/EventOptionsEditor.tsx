@@ -1,12 +1,12 @@
 import { cloneElement, isValidElement, useId, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ChangeEvent, ReactElement, ReactNode } from 'react';
 import { Camera, ClipboardCheck, DoorOpen, Eye, Images, Music2 } from 'lucide-react';
 import type { WeddingData, WeddingGuestFeatures } from '../lib/types';
 import { getPalette } from '../lib/design';
 import MusicLibraryPicker from './MusicLibraryPicker';
 import InvitationOpening from './InvitationOpening';
 
-interface Props { data: WeddingData; onChange: (data: WeddingData) => void; }
+interface Props { data: WeddingData; onChange: (data: WeddingData) => void; onIllustration: (event: ChangeEvent<HTMLInputElement>) => void; }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   const id = useId();
@@ -24,7 +24,7 @@ function Card({ icon, title, description, children }: { icon: ReactNode; title: 
   return <section className="event-option-card"><header><span>{icon}</span><div><h3>{title}</h3><p>{description}</p></div></header><div className="event-option-content">{children}</div></section>;
 }
 
-export default function EventOptionsEditor({ data, onChange }: Props) {
+export default function EventOptionsEditor({ data, onChange, onIllustration }: Props) {
   const features = data.guestFeatures;
   const volumeId = useId();
   const [openingPreview, setOpeningPreview] = useState(0);
@@ -37,10 +37,14 @@ export default function EventOptionsEditor({ data, onChange }: Props) {
   return <div className="event-options-editor">
     <div className="editor-section-heading"><span className="editor-eyebrow">06 / LITTLE DETAILS</span><h2>작은 디테일까지, 두 분답게.</h2><p>음악과 사진, 하객분들께 전할 안내를 편하게 조정해요.<br />변경한 내용은 아래에서 초안 저장 후 공개 반영해 주세요.</p></div>
 
-    <Card icon={<DoorOpen size={19} />} title="정원으로 이어지는 초대" description="리본 표지가 열리고 꽃이 핀 정원을 지나 두 분에게 다가가는 영상이 재생돼요.">
+    <Card icon={<DoorOpen size={19} />} title="리본으로 여는 초대" description="리본이 풀리면 일러스트 위로 꽃잎이 날려요.">
       <Toggle label="첫 방문에 문 열림 효과 사용" checked={features.opening.enabled} onChange={enabled => update('opening', { enabled })} />
+      <Field label="입장 일러스트" hint="그림을 올리면 원래 구도를 유지하고 꽃잎 효과를 더해요.">
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onIllustration} />
+      </Field>
+      {features.opening.illustrationUrl && <button type="button" className="editor-text-button" onClick={() => update('opening', { illustrationUrl: '' })}>기본 일러스트로 복원</button>}
       <button type="button" className="event-option-preview-button" onClick={() => setOpeningPreview(request => request + 1)}><Eye size={16} />문 열림 효과 미리보기</button>
-      <InvitationOpening enabled groomName={data.groom.name} brideName={data.bride.name} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} backgroundColor={getPalette(data.theme).background} font={data.design.font} preview previewRequest={openingPreview} />
+      <InvitationOpening enabled illustrationUrl={features.opening.illustrationUrl} groomName={data.groom.name} brideName={data.bride.name} sessionKey={`${data.groom.name}:${data.bride.name}:${data.date}`} backgroundColor={getPalette(data.theme).background} font={data.design.font} preview previewRequest={openingPreview} />
       <p className="event-option-note">같은 방문 중에는 한 번만 보여 드려요. 기다리지 않고 바로 보고 싶을 때는 건너뛰기를 누르면 됩니다.</p>
     </Card>
 

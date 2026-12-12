@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight } from 'lucide-react';
 import type { FontId } from '../lib/types';
@@ -10,6 +11,8 @@ interface InvitationOpeningProps {
   groomName: string;
   brideName: string;
   backgroundColor: string;
+  illustrationUrl?: string;
+  coverRoot?: RefObject<HTMLElement | null>;
   sessionKey: string;
   preview?: boolean;
   previewRequest?: number;
@@ -20,14 +23,20 @@ interface InvitationOpeningProps {
 type OpeningPhase = 'closed' | 'ready' | 'holding' | 'opening' | 'leaving';
 const entranceFilm = `${import.meta.env.BASE_URL}garden-entrance.mp4`;
 const entranceIllustration = `${import.meta.env.BASE_URL}wedding-entrance-illustration.webp`;
+const petals = [
+  [7, 10, 0, 27, 0], [21, 13, .65, -33, 1], [34, 8, 1.15, 35, 0],
+  [47, 12, .3, -26, 1], [63, 9, .95, 30, 0], [76, 14, .18, -37, 1],
+  [89, 8, 1.7, -21, 0], [16, 9, 2.3, 34, 1], [54, 14, 2.5, 46, 0],
+  [82, 11, 2.65, -42, 1], [28, 8, 3.1, 27, 0], [69, 11, 3.35, -22, 0],
+];
 const entrancePoster = `${import.meta.env.BASE_URL}garden-entrance-poster.jpg`;
 
 function isSectionLink() {
   return Boolean(window.location.hash && !['#', '#/'].includes(window.location.hash));
 }
 
-/** A muted garden film, with a bounded still-image alternative and immediate skip. */
-export default function InvitationOpening({ enabled, groomName, brideName, backgroundColor, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
+/** The ribbon film gives way to a still portrait with falling petals. */
+export default function InvitationOpening({ enabled, groomName, brideName, backgroundColor, illustrationUrl, coverRoot, sessionKey, preview = false, previewRequest = 0, onOpened, font }: InvitationOpeningProps) {
   const invitationFont = useInvitationFont();
   const [phase, setPhase] = useState<OpeningPhase>('closed');
   const [fallback, setFallback] = useState(false);
@@ -43,6 +52,28 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
   const replay = previewRequest > 0;
   const openingIdentity = replay ? `${sessionKey}:preview:${previewRequest}` : sessionKey;
   const visible = phase !== 'closed';
+  const portraitVisible = fallback || elapsed >= 3.2 || phase === 'leaving';
+  const [artSource, setArtSource] = useState(illustrationUrl || entranceIllustration);
+
+  useEffect(() => setArtSource(illustrationUrl || entranceIllustration), [illustrationUrl]);
+
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const target = coverRoot?.current?.querySelector('.invite-cover-image');
+    const panel = dialog.current;
+    if (!target || !panel) return;
+    const fit = () => {
+      const { width, height } = target.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        panel.style.setProperty('--entrance-photo-width', `${width}px`);
+        panel.style.setProperty('--entrance-photo-height', `${height}px`);
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [visible, coverRoot]);
   // Keep the selected entrance film on ordinary visits even when the browser
   // requests reduced motion. Skip and reduced CSS transitions remain available.
   const still = fallback;
@@ -144,21 +175,32 @@ export default function InvitationOpening({ enabled, groomName, brideName, backg
     data-invitation-font={font || invitationFont}
     data-opening-state={phase} data-motion="full"
     data-opening-media={still ? 'fallback' : 'video'}
+    data-portrait-visible={portraitVisible}
     data-names-visible={still || elapsed >= 7.4 || phase === 'leaving'}
     data-opening-preview={replay || undefined}
     ref={dialog} aria-labelledby={titleId} aria-describedby={descriptionId}
     onCancel={event => { event.preventDefault(); complete(); }}
   >
     <div className="invite-opening-stage">
-      {still ? <img className="invite-opening-still" src={entranceIllustration} alt="" aria-hidden="true" /> : <video
+      {!still && <video
         ref={film} className="invite-opening-film" src={entranceFilm} poster={entrancePoster}
         muted playsInline preload="auto" aria-hidden="true" disablePictureInPicture disableRemotePlayback
         onTimeUpdate={event => setElapsed(event.currentTarget.currentTime)}
         onEnded={() => setPhase('leaving')}
         onError={() => { setFallback(true); setPhase('holding'); }}
       />}
+      <div className="invite-opening-portrait" aria-hidden="true">
+        <img className="invite-opening-still" src={artSource} alt="" onError={() => setArtSource(entranceIllustration)} />
+        {portraitVisible && <div className="invite-opening-petals">
+          {petals.map(([left, size, delay, drift, tint], index) => <i key={index} style={{
+            '--petal-left': `${left}%`, '--petal-size': `${size}px`, '--petal-delay': `${delay}s`,
+            '--petal-drift': `${drift}px`, '--petal-duration': `${4 + index % 4 * .4}s`,
+            '--petal-color': tint ? '#eeb6b5' : '#fffdf5',
+          } as CSSProperties} />)}
+        </div>}
+      </div>
       <div className="invite-opening-copy">
-        {replay && <p className="invite-opening-preview-label">정원 입장 미리보기</p>}
+        {replay && <p className="invite-opening-preview-label">리본 입장 미리보기</p>}
         <h2 id={titleId}><span>{groomName || '신랑'}</span><small>그리고</small><span>{brideName || '신부'}</span></h2>
       </div>
       <p className="invite-opening-description" id={descriptionId}>리본을 풀어 두 사람의 새로운 시작에 초대합니다.</p>

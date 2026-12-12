@@ -3,7 +3,7 @@ import { defaultDesign } from './design.ts';
 
 export const defaultGuestFeatures: WeddingGuestFeatures = {
   music: { enabled: true, source: 'builtin', trackId: 'little-waltz', url: '', volume: 0.22 },
-  opening: { enabled: true },
+  opening: { enabled: true, illustrationUrl: '' },
   gallery: { collapsedRows: 3 },
   rsvp: {
     enabled: true, title: '참석 여부를 알려주세요',

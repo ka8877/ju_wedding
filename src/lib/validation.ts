@@ -53,7 +53,7 @@ function isValidGuestFeatures(value: unknown): boolean {
   return record(f.music) && typeof f.music.enabled === 'boolean' && ['builtin', 'url'].includes(f.music.source)
     && isBuiltinMusicTrackId(f.music.trackId)
     && text(f.music.url, 2000) && publicAudioUrl(f.music.url) && Number.isFinite(f.music.volume) && f.music.volume >= 0 && f.music.volume <= 1
-    && record(f.opening) && typeof f.opening.enabled === 'boolean'
+    && record(f.opening) && typeof f.opening.enabled === 'boolean' && text(f.opening.illustrationUrl, 16_000_000) && publicImageUrl(f.opening.illustrationUrl)
     && record(f.gallery) && Number.isInteger(f.gallery.collapsedRows) && f.gallery.collapsedRows >= 0 && f.gallery.collapsedRows <= 6
     && record(f.rsvp) && typeof f.rsvp.enabled === 'boolean' && text(f.rsvp.title, 100)
     && text(f.rsvp.groomMessage, 1500) && text(f.rsvp.brideMessage, 1500) && text(f.rsvp.note, 300)
